@@ -46,6 +46,7 @@ export function App() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [anim, setAnim] = useState<AnimState>(() => ({
     clip: params.get('anim') ?? params.get('clip') ?? 'idle',
@@ -155,7 +156,9 @@ export function App() {
     return () => {
       live = false;
     };
-  }, [engine, selected, lod]);
+  }, [engine, selected, lod, loadAttempt]);
+
+  const retry = useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
 
   // View settings, pushed to the engine.
   useEffect(() => engine?.setLighting(lighting), [engine, lighting]);
@@ -263,6 +266,7 @@ export function App() {
             next={neighbours.next}
             error={loadError}
             onEngine={setEngine}
+            onRetry={retry}
             onStep={step}
           />
         </section>
