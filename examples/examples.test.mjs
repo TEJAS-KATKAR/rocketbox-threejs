@@ -389,3 +389,17 @@ test('react-avatar-table: face weights in the address are clamped to 0–1', () 
   assert.deepEqual(weights('AK_25_JawOpen=abc&AU_01_X=&avatar=Business_Female_01'), []);
   assert.deepEqual(weights('AK_25_JawOpen=Infinity'), []);
 });
+
+
+test('the plain examples announce their status line', () => {
+  // Regression for #285: #status had no role, so a screen reader said nothing
+  // when the line changed. #shapes changes every frame and must stay silent.
+  for (const example of ['plain-html', 'face-tracking']) {
+    const tag = read(example, 'index.html').match(/<div id="status"[^>]*>/);
+    assert.ok(tag, `${example}: #status was not found`);
+    assert.match(tag[0], /\srole="status"/, `${example}: #status has no role="status"`);
+  }
+  const shapes = read('face-tracking', 'index.html').match(/<div id="shapes"[^>]*>/);
+  assert.ok(shapes, '#shapes was not found');
+  assert.doesNotMatch(shapes[0], /\s(role|aria-live)=/);
+});
