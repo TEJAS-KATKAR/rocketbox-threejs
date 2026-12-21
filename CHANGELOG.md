@@ -6,8 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The demo viewer's rocketbox-threejs code now plays the clip you picked in the Animation card, from the clip set the viewer uses for that avatar (children get the set of their gender). With `idle` it is the same code as before. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#271](https://github.com/ch-bas/rocketbox-threejs/pull/271), [#262](https://github.com/ch-bas/rocketbox-threejs/issues/262)).
+
 ### Fixed
 
+- `setMorph` throws a `TypeError` for a weight that is not a number (a string, `undefined`, `null`) and a `RangeError` for `NaN`, naming the shape, instead of storing it in the mesh's influences where it breaks the morphed vertices. Weights below 0 and above 1 still work. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#268](https://github.com/ch-bas/rocketbox-threejs/pull/268), [#264](https://github.com/ch-bas/rocketbox-threejs/issues/264)).
+- `demo/build.mjs` (`npm run demo:build`), `demo/make-fixture.mjs` and `demo/test-site.mjs` run when started through a symlinked path instead of silently exiting 0; they use the shared `isMain` helper in `pipeline/paths.mjs`, as the pipeline scripts do. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#269](https://github.com/ch-bas/rocketbox-threejs/pull/269), [#263](https://github.com/ch-bas/rocketbox-threejs/issues/263)).
+- Demo: a direct link to an avatar is counted as that avatar at its level, not as a gallery visit. Thanks to [@Aman-Jangid](https://github.com/Aman-Jangid) ([#276](https://github.com/ch-bas/rocketbox-threejs/pull/276), [#82](https://github.com/ch-bas/rocketbox-threejs/issues/82)).
+- The demo clears the previous avatar and its stats if the next load fails. You can retry the avatar or the gallery, and a message explains when animations are missing. Thanks to [@Valexander7](https://github.com/Valexander7) ([#274](https://github.com/ch-bas/rocketbox-threejs/pull/274), [#34](https://github.com/ch-bas/rocketbox-threejs/issues/34)).
+- The demo explains when WebGL is unavailable or interrupted and restores the lighting when the 3D view returns. Thanks to [@Valexander7](https://github.com/Valexander7) ([#275](https://github.com/ch-bas/rocketbox-threejs/pull/275), [#83](https://github.com/ch-bas/rocketbox-threejs/issues/83)).
+- Demo: with reduced motion set, stepping to the previous or next avatar clears the Auto-rotate button's pressed state when rotation stops, so one click turns it back on. Thanks to [@guobingke](https://github.com/guobingke) ([#289](https://github.com/ch-bas/rocketbox-threejs/pull/289), [#279](https://github.com/ch-bas/rocketbox-threejs/issues/279)).
+- Importing the package no longer compiles the meshopt WebAssembly decoder: three's `MeshoptDecoder` is loaded with a dynamic `import()` on first use of the default loader (or of a loader `loadAvatar`/`loadClipSet` attaches it to), so pages that only import helpers, and pages whose CSP forbids WebAssembly, meet no decoder until a compressed file is decoded. Thanks to [@kanalia7355](https://github.com/kanalia7355) ([#277](https://github.com/ch-bas/rocketbox-threejs/pull/277), [#54](https://github.com/ch-bas/rocketbox-threejs/issues/54)).
+- Avatar table example: only the selected tab sets `aria-controls`, so no tab names a panel that is not on the page. Thanks to [@m7wr](https://github.com/m7wr) ([#301](https://github.com/ch-bas/rocketbox-threejs/pull/301), [#297](https://github.com/ch-bas/rocketbox-threejs/issues/297)).
+- Avatar table example: searching in the table or the Go to avatar palette matches word prefixes instead of substrings, so `"male"` finds only male avatars. Thanks to [@m7wr](https://github.com/m7wr) ([#302](https://github.com/ch-bas/rocketbox-threejs/pull/302), [#299](https://github.com/ch-bas/rocketbox-threejs/issues/299)).
 - React avatar table example: the address follows the selected tab and the crossfade, and drops `animTime` after the first load, so a reload no longer brings back old settings ([#298](https://github.com/ch-bas/rocketbox-threejs/issues/298)).
 
 ## [0.2.0] - 2026-12-20

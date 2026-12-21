@@ -196,6 +196,21 @@ describe('loadAvatar', () => {
     expect(avatar.skinnedMeshes.length).toBeGreaterThan(0);
   });
 
+  it('loads the meshopt decoder on first use of the lazily attached decoder', async () => {
+    const { GLTFLoader: Loader } = await import('three/addons/loaders/GLTFLoader.js');
+    const custom = new Loader();
+    const glb = buildFixtureGlb();
+    vi.spyOn(custom, 'loadAsync').mockImplementation(() => custom.parseAsync(glb, ''));
+    await loadAvatar('/avatars/Female_Adult_01.low.glb', { loader: custom });
+    const decoder = (
+      custom as GLTFLoader & {
+        meshoptDecoder: { supported: boolean; ready: Promise<void> } | null;
+      }
+    ).meshoptDecoder;
+    expect(decoder?.supported).toBe(true);
+    await expect(decoder?.ready).resolves.toBeUndefined();
+  });
+
   it('keeps an existing meshopt decoder on a custom GLTFLoader', async () => {
     const { GLTFLoader: Loader } = await import('three/addons/loaders/GLTFLoader.js');
     const custom = new Loader();
@@ -240,6 +255,27 @@ describe('Avatar', () => {
     expect(avatar.setMorph('Missing', 1)).toBe(false);
     avatar.resetMorphs();
     expect(avatar.getMorph('AK_25_JawOpen')).toBe(0);
+  });
+
+  it.each([
+    ['a string', '0.5', TypeError, 'setMorph("AK_25_JawOpen") needs a number, got the string "0.5"'],
+    ['undefined', undefined, TypeError, 'setMorph("AK_25_JawOpen") needs a number, got undefined'],
+    ['null', null, TypeError, 'setMorph("AK_25_JawOpen") needs a number, got null'],
+    ['NaN', Number.NaN, RangeError, 'setMorph("AK_25_JawOpen") needs a number, got NaN'],
+  ])('setMorph refuses %s and leaves the weights unchanged', async (_label, weight, error, message) => {
+    const avatar = await loadFixture();
+    avatar.setMorph('AK_25_JawOpen', 0.25);
+    expect(() => avatar.setMorph('AK_25_JawOpen', weight as number)).toThrow(error);
+    expect(() => avatar.setMorph('AK_25_JawOpen', weight as number)).toThrow(`rocketbox-threejs: ${message}`);
+    for (const { mesh, index } of avatar.morphs.get('AK_25_JawOpen') ?? []) {
+      expect(mesh.morphTargetInfluences?.[index]).toBe(0.25);
+    }
+  });
+
+  it.each([1.5, -0.2])('setMorph keeps weights outside 0 to 1: %d', async (weight) => {
+    const avatar = await loadFixture();
+    expect(avatar.setMorph('AK_25_JawOpen', weight)).toBe(true);
+    expect(avatar.getMorph('AK_25_JawOpen')).toBe(weight);
   });
 
   it('clone has its own bones and face weights', async () => {
