@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Demo: when the clipboard cannot be written, the Copy button now says `Press Cmd+C` on macOS and iOS (`Press Ctrl+C` elsewhere) and keeps the hint visible for 4 s instead of 1.6 s. Thanks to [@m7wr](https://github.com/m7wr) ([#314](https://github.com/ch-bas/rocketbox-threejs/pull/314), [#281](https://github.com/ch-bas/rocketbox-threejs/issues/281)).
 - Demo: the Talk button keeps its name while the avatar talks, so a screen reader says "Talk, pressed" instead of "Stop talking, pressed", and the button no longer changes width. Thanks to [@prascli](https://github.com/prascli) ([#316](https://github.com/ch-bas/rocketbox-threejs/pull/316), [#282](https://github.com/ch-bas/rocketbox-threejs/issues/282)).
 - Avatar table example: a failed avatar load now shows a Retry button on the error line, so the same avatar can be loaded again without choosing another one first; the keyboard focus moves to the Next button while the retry runs. Thanks to [@aditya0si](https://github.com/aditya0si) ([#305](https://github.com/ch-bas/rocketbox-threejs/pull/305), [#288](https://github.com/ch-bas/rocketbox-threejs/issues/288)).
+- Demo: pressing Escape on the Examples page returns to the gallery and restores focus on the link that opened it. Thanks to [@Poda204](https://github.com/Poda204) ([#320](https://github.com/ch-bas/rocketbox-threejs/pull/320), [#295](https://github.com/ch-bas/rocketbox-threejs/issues/295)).
 
 ## [0.2.0] - 2026-12-20
 

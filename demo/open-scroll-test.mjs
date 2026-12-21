@@ -255,6 +255,37 @@ async function run(size) {
   s = await state();
   check(size, 'a card opens by a page load when the history cannot be written', reloaded && new URL(page.url()).searchParams.get('avatar') === id && stageAtTop(s), { reloaded, url: page.url(), ...s });
 
+  // Return to gallery from the reloaded viewer, then check Escape on gallery, Examples, and search box.
+  await page.keyboard.press('Escape');
+  await view('gallery');
+  await page.keyboard.press('Escape');
+  await settle();
+  const galleryAfterEsc = await page.evaluate(() => document.body.dataset.view);
+  check(size, 'Escape in the gallery keeps the gallery', galleryAfterEsc === 'gallery', { galleryAfterEsc });
+
+  // Open the Examples view via its header link, then close with Escape: returns to gallery and restores focus.
+  await page.evaluate(() => document.getElementById('examples-link').click());
+  await view('examples');
+  await page.keyboard.press('Escape');
+  await view('gallery');
+  const afterExamplesEsc = await page.evaluate(() => ({
+    view: document.body.dataset.view,
+    focus: document.activeElement?.id,
+  }));
+  const examplesEscHash = new URL(page.url()).hash;
+  check(
+    size,
+    'Escape on the Examples page returns to the gallery and restores focus on the opener link',
+    afterExamplesEsc.view === 'gallery' && examplesEscHash === '' && afterExamplesEsc.focus === 'examples-link',
+    { ...afterExamplesEsc, hash: examplesEscHash },
+  );
+
+  await page.evaluate(() => document.getElementById('q').focus());
+  await page.keyboard.press('Escape');
+  await settle();
+  const searchActive = await page.evaluate(() => document.activeElement?.id === 'q' && document.body.dataset.view === 'gallery');
+  check(size, 'Escape inside the search box is left to the field', searchActive, { searchActive });
+
   await context.close();
 }
 
