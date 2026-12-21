@@ -800,6 +800,7 @@ export function createViewer({ avatars, navigate, avatarTags, viewerHref }) {
   // Keyboard: arrows step through avatars when the canvas has focus.
   canvas.tabIndex = 0;
   canvas.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       navigate($(e.key === 'ArrowLeft' ? 'prev' : 'next').getAttribute('href'));

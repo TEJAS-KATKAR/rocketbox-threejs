@@ -467,12 +467,75 @@ try {
     await page.waitForFunction(() => document.getElementById('m-AK_25_JawOpen').value === '0.5', null, { timeout: 5000 }).catch(() => {});
     check('a slider tweak makes the picker say Custom, and the expression re-applies',
       custom === 'custom' && (await slider('AK_25_JawOpen')) === 0.5, JSON.stringify({ custom, jaw: await slider('AK_25_JawOpen') }));
+    // Plain arrows on the focused canvas step to the previous and next avatar.
+    await page.locator('#scene').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction((n) => document.body.dataset.ready === n, id, { timeout: TIMEOUT });
+    const prevId = await page.evaluate(() => window.rocketboxDemo?.current()?.id ?? null);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((n) => document.body.dataset.ready === n, next, { timeout: TIMEOUT });
+    const nextId = await page.evaluate(() => window.rocketboxDemo?.current()?.id ?? null);
+    check('plain Left and Right arrows on the focused canvas step through avatars',
+      prevId === id && nextId === next, JSON.stringify({ prevId, nextId }));
   }
 
   // ---------- back ----------
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.body.dataset.view === 'gallery', null, { timeout: TIMEOUT });
   ok('Escape returns to the gallery');
+
+  // Modified arrows on the focused canvas must not step through avatars or
+  // cancel browser shortcuts such as Alt+Left (Back on Windows and Linux).
+  if (opened && cards.length > 1) {
+    const next = cards[1];
+    await page.locator(`#grid a.avatar-card[data-id="${next}"]`).click();
+    await page.waitForFunction((n) => document.body.dataset.ready === n, next, { timeout: TIMEOUT });
+    await page.locator('#scene').focus();
+    await page.evaluate(() => {
+      window.__preventedArrowKeys = [];
+      window.__trackArrowPrevent = (e) => {
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) && e.defaultPrevented) {
+          window.__preventedArrowKeys.push(`${e.altKey ? 'Alt+' : ''}${e.ctrlKey ? 'Ctrl+' : ''}${e.metaKey ? 'Meta+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key}`);
+        }
+      };
+      window.addEventListener('keydown', window.__trackArrowPrevent);
+    });
+    const modified = ['Control+ArrowLeft', 'Control+ArrowRight', 'Meta+ArrowRight', 'Shift+ArrowLeft', 'Shift+ArrowRight', 'Alt+ArrowRight'];
+    if (process.platform !== 'darwin') modified.push('Meta+ArrowLeft');
+    for (const combo of modified) await page.keyboard.press(combo);
+    await page.waitForTimeout(100);
+    const afterModified = await page.evaluate(() => ({
+      view: document.body.dataset.view,
+      id: window.rocketboxDemo?.current()?.id ?? null,
+      avatar: new URL(window.location.href).searchParams.get('avatar'),
+      prevented: window.__preventedArrowKeys.slice(),
+    }));
+    check('Ctrl, Cmd, Shift and Alt+Right on the focused canvas do not change the avatar',
+      afterModified.view === 'viewer' && afterModified.id === next && afterModified.avatar === next && afterModified.prevented.length === 0,
+      JSON.stringify(afterModified));
+    await page.keyboard.press('Alt+ArrowLeft');
+    await page.waitForTimeout(100);
+    const afterAltLeft = await page.evaluate(() => ({
+      view: document.body.dataset.view,
+      id: window.rocketboxDemo?.current()?.id ?? null,
+      avatar: new URL(window.location.href).searchParams.get('avatar'),
+      prevented: window.__preventedArrowKeys.slice(),
+    }));
+    const backToGallery = afterAltLeft.view === 'gallery' && afterAltLeft.avatar === null;
+    const stayedOnAvatar = afterAltLeft.view === 'viewer' && afterAltLeft.id === next && afterAltLeft.avatar === next;
+    check('Alt+Left on the focused canvas is left to the browser instead of opening the previous avatar',
+      afterAltLeft.prevented.length === 0 && (backToGallery || stayedOnAvatar),
+      JSON.stringify(afterAltLeft));
+    if (afterAltLeft.view !== 'gallery') {
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.body.dataset.view === 'gallery', null, { timeout: TIMEOUT });
+    }
+    await page.evaluate(() => {
+      window.removeEventListener('keydown', window.__trackArrowPrevent);
+      delete window.__trackArrowPrevent;
+      delete window.__preventedArrowKeys;
+    });
+  }
   // a late console message or request still counts
   await page.waitForTimeout(250);
 } catch (err) {
