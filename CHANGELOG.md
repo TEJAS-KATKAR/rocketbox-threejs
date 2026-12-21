@@ -12,7 +12,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Avatar table example: a failed avatar load now shows a Retry button on the error line, so the same avatar can be loaded again without choosing another one first. Thanks to [@aditya0si](https://github.com/aditya0si) ([#288](https://github.com/ch-bas/rocketbox-threejs/issues/288)).
 - `setMorph` throws a `TypeError` for a weight that is not a number (a string, `undefined`, `null`) and a `RangeError` for `NaN`, naming the shape, instead of storing it in the mesh's influences where it breaks the morphed vertices. Weights below 0 and above 1 still work. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#268](https://github.com/ch-bas/rocketbox-threejs/pull/268), [#264](https://github.com/ch-bas/rocketbox-threejs/issues/264)).
 - `demo/build.mjs` (`npm run demo:build`), `demo/make-fixture.mjs` and `demo/test-site.mjs` run when started through a symlinked path instead of silently exiting 0; they use the shared `isMain` helper in `pipeline/paths.mjs`, as the pipeline scripts do. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#269](https://github.com/ch-bas/rocketbox-threejs/pull/269), [#263](https://github.com/ch-bas/rocketbox-threejs/issues/263)).
 - Demo: a direct link to an avatar is counted as that avatar at its level, not as a gallery visit. Thanks to [@Aman-Jangid](https://github.com/Aman-Jangid) ([#276](https://github.com/ch-bas/rocketbox-threejs/pull/276), [#82](https://github.com/ch-bas/rocketbox-threejs/issues/82)).
@@ -30,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Demo: modifier-key arrow shortcuts such as `Alt+Left` on the focused 3D view no longer step through avatars or cancel browser navigation. Thanks to [@m7wr](https://github.com/m7wr) ([#315](https://github.com/ch-bas/rocketbox-threejs/pull/315), [#280](https://github.com/ch-bas/rocketbox-threejs/issues/280)).
 - Demo: when the clipboard cannot be written, the Copy button now says `Press Cmd+C` on macOS and iOS (`Press Ctrl+C` elsewhere) and keeps the hint visible for 4 s instead of 1.6 s. Thanks to [@m7wr](https://github.com/m7wr) ([#314](https://github.com/ch-bas/rocketbox-threejs/pull/314), [#281](https://github.com/ch-bas/rocketbox-threejs/issues/281)).
 - Demo: the Talk button keeps its name while the avatar talks, so a screen reader says "Talk, pressed" instead of "Stop talking, pressed", and the button no longer changes width. Thanks to [@prascli](https://github.com/prascli) ([#316](https://github.com/ch-bas/rocketbox-threejs/pull/316), [#282](https://github.com/ch-bas/rocketbox-threejs/issues/282)).
+- Avatar table example: a failed avatar load now shows a Retry button on the error line, so the same avatar can be loaded again without choosing another one first; the keyboard focus moves to the Next button while the retry runs. Thanks to [@aditya0si](https://github.com/aditya0si) ([#305](https://github.com/ch-bas/rocketbox-threejs/pull/305), [#288](https://github.com/ch-bas/rocketbox-threejs/issues/288)).
 
 ## [0.2.0] - 2026-12-20
 
