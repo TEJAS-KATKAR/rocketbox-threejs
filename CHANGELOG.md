@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Face tracking and plain HTML examples: the status line is a live region (`role="status"`), so a screen reader reads each new status, such as a refused camera. Thanks to [@DYNOSuprovo](https://github.com/DYNOSuprovo) ([#312](https://github.com/ch-bas/rocketbox-threejs/pull/312), [#285](https://github.com/ch-bas/rocketbox-threejs/issues/285)).
 - Demo: modifier-key arrow shortcuts such as `Alt+Left` on the focused 3D view no longer step through avatars or cancel browser navigation. Thanks to [@m7wr](https://github.com/m7wr) ([#315](https://github.com/ch-bas/rocketbox-threejs/pull/315), [#280](https://github.com/ch-bas/rocketbox-threejs/issues/280)).
 - Demo: when the clipboard cannot be written, the Copy button now says `Press Cmd+C` on macOS and iOS (`Press Ctrl+C` elsewhere) and keeps the hint visible for 4 s instead of 1.6 s. Thanks to [@m7wr](https://github.com/m7wr) ([#314](https://github.com/ch-bas/rocketbox-threejs/pull/314), [#281](https://github.com/ch-bas/rocketbox-threejs/issues/281)).
+- Demo: the Talk button keeps its name while the avatar talks, so a screen reader says "Talk, pressed" instead of "Stop talking, pressed", and the button no longer changes width. Thanks to [@prascli](https://github.com/prascli) ([#316](https://github.com/ch-bas/rocketbox-threejs/pull/316), [#282](https://github.com/ch-bas/rocketbox-threejs/issues/282)).
 
 ## [0.2.0] - 2026-12-20
 

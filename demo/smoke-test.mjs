@@ -417,6 +417,15 @@ try {
     await page.emulateMedia({ forcedColors: 'none' });
   }
 
+  // The Talk toggle keeps its name: aria-pressed alone says whether the avatar talks (#282).
+  {
+    const talk = page.locator('#talk');
+    await talk.click();
+    check('Talk keeps its label while pressed', (await talk.getAttribute('aria-pressed')) === 'true' && (await talk.textContent()) === 'Talk', await talk.textContent());
+    await talk.click();
+    check('Talk keeps its label when released', (await talk.getAttribute('aria-pressed')) === 'false' && (await talk.textContent()) === 'Talk', await talk.textContent());
+  }
+
   // The Props switch: on from the start; a clip that mimes holding something
   // gets its object in the hand, and the switch takes it away and gives it
   // back. On the fixture (three clips that hold nothing) this only proves
