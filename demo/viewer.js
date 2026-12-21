@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { picture } from './picture.js';
-import { TALK_SEQUENCE, animParams, faceWeights, fmtCount, groupMorphs, loadingFraction, lodNote, lodSummary, morphLabel, snippet, threeSnippet } from './avatars.js';
+import { COPY_FALLBACK_RESET_MS, COPY_RESET_MS, TALK_SEQUENCE, animParams, copyFallbackHint, faceWeights, fmtCount, groupMorphs, loadingFraction, lodNote, lodSummary, morphLabel, snippet, threeSnippet } from './avatars.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -782,9 +782,11 @@ export function createViewer({ avatars, navigate, avatarTags, viewerHref }) {
       navigate($(id).getAttribute('href'));
     });
   }
+  let copyTimer = 0;
   $('copy').addEventListener('click', async () => {
     const text = $('snippet').textContent;
     const button = $('copy');
+    let resetMs = COPY_RESET_MS;
     try {
       await navigator.clipboard.writeText(text);
       button.textContent = 'Copied';
@@ -793,9 +795,11 @@ export function createViewer({ avatars, navigate, avatarTags, viewerHref }) {
       range.selectNodeContents($('snippet'));
       getSelection().removeAllRanges();
       getSelection().addRange(range);
-      button.textContent = 'Press Ctrl+C';
+      button.textContent = copyFallbackHint(navigator);
+      resetMs = COPY_FALLBACK_RESET_MS;
     }
-    setTimeout(() => (button.textContent = 'Copy'), 1600);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (button.textContent = 'Copy'), resetMs);
   });
   // Keyboard: arrows step through avatars when the canvas has focus.
   canvas.tabIndex = 0;
