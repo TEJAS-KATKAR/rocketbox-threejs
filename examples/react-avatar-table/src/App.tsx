@@ -27,7 +27,13 @@ const firstAnimTime = (() => {
 })();
 const firstWeights = () => {
   const map = new Map<string, number>();
-  for (const [k, v] of params) if (MORPH_PARAM.test(k)) map.set(k, Number(v) || 0);
+  for (const [k, v] of params) {
+    if (!MORPH_PARAM.test(k) || v.trim() === '') continue;
+    const weight = Number(v);
+    // Clamp to the sliders' 0–1 range, as the demo does; a weight at or
+    // below zero is left out, so the address sync drops it.
+    if (Number.isFinite(weight) && weight > 0) map.set(k, Math.min(1, weight));
+  }
   return map;
 };
 const askedFade = Number(params.get('fade'));

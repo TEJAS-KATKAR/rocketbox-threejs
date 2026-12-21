@@ -256,3 +256,29 @@ test('the plain examples join ?base= URLs like joinAssetUrl: query wins over the
     assert.equal(call('https://example.org/avatars/#frag', 'a.glb'), 'https://example.org/avatars/a.glb#frag');
   }
 });
+
+test('react-avatar-table: face weights in the address are clamped to 0–1', () => {
+  // Regression for #296: firstWeights stored the number as it came, so
+  // ?AK_25_JawOpen=5 stretched the jaw past the slider's range.
+  const app = read('react-avatar-table', 'src', 'App.tsx');
+  const declaration = app.match(/const firstWeights = \(\) => \{[\s\S]*?\n\};/);
+  assert.ok(declaration, 'firstWeights was not found in App.tsx');
+  const weights = (search) =>
+    // Spread into this realm's arrays: the map is built inside the vm.
+    [
+      ...runInNewContext(`${declaration[0].replace('Map<string, number>', 'Map')}; firstWeights()`, {
+        params: new URLSearchParams(search),
+        MORPH_PARAM: /^(AK|AA_VI|AU|SR|HB)_/,
+      }),
+    ].map((entry) => [...entry]);
+  assert.deepEqual(weights('AK_25_JawOpen=5'), [['AK_25_JawOpen', 1]]);
+  assert.deepEqual(weights('AK_25_JawOpen=0.5&AA_VI_13_O=2'), [
+    ['AK_25_JawOpen', 0.5],
+    ['AA_VI_13_O', 1],
+  ]);
+  // At or below zero, and values that are not numbers, leave no weight
+  // behind, so the address sync drops them instead of writing them back.
+  assert.deepEqual(weights('AK_25_JawOpen=-1'), []);
+  assert.deepEqual(weights('AK_25_JawOpen=abc&AU_01_X=&avatar=Business_Female_01'), []);
+  assert.deepEqual(weights('AK_25_JawOpen=Infinity'), []);
+});
