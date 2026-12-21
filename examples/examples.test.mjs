@@ -364,6 +364,23 @@ test('react-avatar-table: the address follows the tab and crossfade, and animTim
   for (const dep of ['tab', 'anim.fade', 'loaded']) assert.ok(effect[1].split(', ').includes(dep), `${dep} is not a dependency`);
 });
 
+test('react-avatar-table: an empty crossfade in the address keeps the default', () => {
+  // Regression for #318: Number('') is 0, so ?fade= turned the crossfade off.
+  const app = read('react-avatar-table', 'src', 'App.tsx');
+  const declaration = app.match(/^(?:const fadeText = .*\n)?const askedFade = .*$/m);
+  const choice = app.match(/^\s*fade: (FADES\..*),$/m);
+  assert.ok(declaration && choice, 'the crossfade reading was not found in App.tsx');
+  const fade = (search) =>
+    runInNewContext(`${declaration[0]}\n${choice[1]}`, {
+      params: new URLSearchParams(search),
+      FADES: [{ value: 0 }, { value: 0.3 }, { value: 0.8 }],
+    });
+  for (const search of ['', 'fade=', 'fade=%20', 'fade=abc', 'fade=0.5']) assert.equal(fade(search), 0.3, search);
+  assert.equal(fade('fade=0'), 0);
+  assert.equal(fade('fade=0.3'), 0.3);
+  assert.equal(fade('fade=0.8'), 0.8);
+});
+
 test('react-avatar-table: face weights in the address are clamped to 0–1', () => {
   // Regression for #296: firstWeights stored the number as it came, so
   // ?AK_25_JawOpen=5 stretched the jaw past the slider's range.
