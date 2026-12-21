@@ -217,6 +217,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 @media (max-width: 420px) {
   .stage-bar { bottom: 12px; align-items: flex-start; }
   #picture { position: absolute; bottom: 0; left: 0; }
+  #picture:disabled { visibility: hidden; }
 }
 #picture-options {
   padding: 20px; color: var(--text); background: var(--surface);
