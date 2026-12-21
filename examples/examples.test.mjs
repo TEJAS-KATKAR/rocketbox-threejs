@@ -391,6 +391,31 @@ test('react-avatar-table: face weights in the address are clamped to 0–1', () 
 });
 
 
+test('the plain examples say so when three.js cannot be fetched', () => {
+  // Regression for #284: a module script whose imports fail never runs, so its
+  // catch is not reached and the page said "Loading…" for ever.
+  for (const example of ['plain-html', 'face-tracking']) {
+    const html = read(example, 'index.html');
+    const classic = html.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(classic, `${example}: no classic script`);
+    assert.ok(classic.index < html.indexOf('<script type="module"'), `${example}: it comes after the module script`);
+    const status = { textContent: 'Loading…' };
+    let listener;
+    runInNewContext(classic[1], {
+      document: { getElementById: (id) => (id === 'status' ? status : null) },
+      addEventListener: (type, fn, capture) => {
+        // A failed load does not bubble: only a capturing listener hears it.
+        if (type === 'error' && capture === true) listener = fn;
+      },
+    });
+    assert.ok(listener, `${example}: no capturing error listener`);
+    listener({ target: { tagName: 'IMG' } });
+    assert.equal(status.textContent, 'Loading…', example);
+    listener({ target: { tagName: 'SCRIPT' } });
+    assert.match(status.textContent, /^Could not load three\.js from the CDN/, example);
+  }
+});
+
 test('the plain examples announce their status line', () => {
   // Regression for #285: #status had no role, so a screen reader said nothing
   // when the line changed. #shapes changes every frame and must stay silent.

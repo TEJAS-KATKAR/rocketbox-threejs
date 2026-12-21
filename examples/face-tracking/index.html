@@ -85,6 +85,18 @@
       <div id="shapes"></div>
     </main>
     <video id="video" playsinline muted hidden></video>
+    <!-- A module script that cannot fetch three.js never runs, so say so from outside it. -->
+    <script>
+      addEventListener(
+        'error',
+        (event) => {
+          if (event.target?.tagName !== 'SCRIPT') return;
+          document.getElementById('status').textContent =
+            'Could not load three.js from the CDN. Check your connection or blocker, then reload.';
+        },
+        true,
+      );
+    </script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
