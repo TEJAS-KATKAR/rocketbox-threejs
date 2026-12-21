@@ -103,7 +103,11 @@ function buildGallery() {
   $('grid').replaceChildren(...avatars.map(card));
   const form = $('filters');
   form.addEventListener('input', applyFilter);
-  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const matches = $('grid').querySelectorAll('li:not([hidden]) > a.avatar-card');
+    if (matches.length === 1) navigate(matches[0].getAttribute('href'));
+  });
   form.addEventListener('reset', () => setTimeout(applyFilter));
   $('empty-clear').addEventListener('click', () => {
     form.reset();

@@ -83,6 +83,31 @@ async function run(size) {
 
   await page.goto(base);
   await page.waitForFunction(() => document.body.dataset.app === 'ready');
+
+  // Submit the search itself, without tabbing to a card.
+  const search = page.locator('#q');
+  const results = page.locator('#grid a.avatar-card:visible');
+  const gallery = page.url();
+  for (const query of ['adult', 'no-such-avatar']) {
+    await search.fill(query);
+    const count = await results.count();
+    await search.press('Enter');
+    check(size, `Enter stays in the gallery for "${query}"`, (query === 'adult' ? count > 1 : count === 0) && page.url() === gallery, { count, url: page.url() });
+  }
+  const query = 'female adult 01';
+  await search.fill(query);
+  await search.press('Enter');
+  check(size, 'Enter opens the single search result', new URL(page.url()).searchParams.get('avatar') === 'Female_Adult_01', page.url());
+  if (page.url() === gallery) throw new Error('Search did not open the viewer');
+  await view('viewer');
+  await loaded('Female_Adult_01');
+  await page.goBack();
+  await view('gallery');
+  const value = await search.inputValue();
+  const matches = await results.evaluateAll((cards) => cards.map((card) => card.dataset.id));
+  check(size, 'back preserves the search and its result', value === query && matches.length === 1 && matches[0] === 'Female_Adult_01', { value, matches });
+  await search.fill('');
+
   const id = await page.evaluate((wanted) => {
     const cards = [...document.querySelectorAll('#grid a.avatar-card')];
     const card = cards.find((a) => a.dataset.id === wanted) ?? cards.at(-1);

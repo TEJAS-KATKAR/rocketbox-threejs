@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Avatar table example: the address follows the selected tab and the crossfade, and drops `animTime` after the first load, so a reload no longer brings back old settings. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#308](https://github.com/ch-bas/rocketbox-threejs/pull/308), [#298](https://github.com/ch-bas/rocketbox-threejs/issues/298)).
 - Avatar table example: face weights read from the address are clamped to the sliders' 0–1 range, so `?AK_25_JawOpen=5` opens the jaw fully instead of stretching it past its range, and values at or below zero or that are not numbers are dropped from the address. Thanks to [@Dani-Google](https://github.com/Dani-Google) ([#306](https://github.com/ch-bas/rocketbox-threejs/pull/306), [#296](https://github.com/ch-bas/rocketbox-threejs/issues/296)).
 - Demo: on screens up to 420 px wide, the disabled Save picture button no longer peeks out from under the loading or error message. Thanks to [@Aman-Jangid](https://github.com/Aman-Jangid) ([#310](https://github.com/ch-bas/rocketbox-threejs/pull/310), [#293](https://github.com/ch-bas/rocketbox-threejs/issues/293)).
+- Demo: pressing Enter in the gallery search opens the avatar when exactly one result matches. Thanks to [@Yashzz26](https://github.com/Yashzz26) ([#311](https://github.com/ch-bas/rocketbox-threejs/pull/311), [#294](https://github.com/ch-bas/rocketbox-threejs/issues/294)).
 
 
 ## [0.2.0] - 2026-12-20
