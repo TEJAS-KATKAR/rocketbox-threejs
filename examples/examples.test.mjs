@@ -391,10 +391,19 @@ test('react-avatar-table: face weights in the address are clamped to 0–1', () 
 });
 
 
+
+test('vite-library: the crowd status is written only when its text changes', () => {
+  const main = read('vite-library', 'main.js');
+  const frame = main.match(/function frame\(time\) \{[\s\S]*?\n\}/);
+  assert.ok(frame, 'frame() was not found in vite-library/main.js');
+  assert.match(frame[0], /const label = `\$\{people\.length\} people:/);
+  assert.match(frame[0], /if \(status\.textContent !== label\) status\.textContent = label;/);
+});
+
 test('the plain examples announce their status line', () => {
   // Regression for #285: #status had no role, so a screen reader said nothing
   // when the line changed. #shapes changes every frame and must stay silent.
-  for (const example of ['plain-html', 'face-tracking']) {
+  for (const example of ['plain-html', 'face-tracking', 'vite-library']) {
     const tag = read(example, 'index.html').match(/<div id="status"[^>]*>/);
     assert.ok(tag, `${example}: #status was not found`);
     assert.match(tag[0], /\srole="status"/, `${example}: #status has no role="status"`);
