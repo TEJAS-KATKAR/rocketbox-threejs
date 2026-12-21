@@ -403,3 +403,12 @@ test('the plain examples announce their status line', () => {
   assert.ok(shapes, '#shapes was not found');
   assert.doesNotMatch(shapes[0], /\s(role|aria-live)=/);
 });
+
+
+test('react-three-fiber: the panel shows a status line while the avatars load, hidden by a failure', () => {
+  const app = read('react-three-fiber', 'src', 'App.jsx');
+  assert.match(app, /\{loadingAvatars && !failureLine && <p role="status">Loading the avatars…<\/p>\}/);
+  assert.match(app, /const loading = !\(female && male\) && !femaleFailedUrl && !maleFailedUrl;/);
+  assert.match(app, /onLoadingChange\(loading\)/);
+  assert.match(app, /onLoadingChange\(false\)/);
+});
