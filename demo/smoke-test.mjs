@@ -182,6 +182,11 @@ try {
       const modelStarted = page.waitForRequest('**/*.glb');
       await page.goto(new URL(`?avatar=${encodeURIComponent(id)}`, base).href, { waitUntil: 'domcontentloaded' });
       await modelStarted;
+      const picture = page.locator('#picture');
+      await page.setViewportSize({ width: 360, height: 740 });
+      check('Save picture is hidden on phones while loading', await picture.isDisabled() && await picture.isHidden());
+      await page.setViewportSize({ width: 421, height: 740 });
+      check('Save picture stays visible on wider screens while loading', await picture.isVisible());
       await page.locator('#home-link').click();
       await page.waitForFunction(() => document.body.dataset.view === 'gallery');
       check('returning to the gallery while a direct-linked model loads keeps the interactive chrome',
