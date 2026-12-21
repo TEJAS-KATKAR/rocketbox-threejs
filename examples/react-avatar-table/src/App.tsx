@@ -27,7 +27,13 @@ const firstAnimTime = (() => {
 })();
 const firstWeights = () => {
   const map = new Map<string, number>();
-  for (const [k, v] of params) if (MORPH_PARAM.test(k)) map.set(k, Number(v) || 0);
+  for (const [k, v] of params) {
+    if (!MORPH_PARAM.test(k) || v.trim() === '') continue;
+    const weight = Number(v);
+    // Clamp to the sliders' 0–1 range, as the demo does; a weight at or
+    // below zero is left out, so the address sync drops it.
+    if (Number.isFinite(weight) && weight > 0) map.set(k, Math.min(1, weight));
+  }
   return map;
 };
 const askedFade = Number(params.get('fade'));
@@ -46,6 +52,7 @@ export function App() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [anim, setAnim] = useState<AnimState>(() => ({
     clip: params.get('anim') ?? params.get('clip') ?? 'idle',
@@ -155,7 +162,9 @@ export function App() {
     return () => {
       live = false;
     };
-  }, [engine, selected, lod]);
+  }, [engine, selected, lod, loadAttempt]);
+
+  const retry = useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
 
   // View settings, pushed to the engine.
   useEffect(() => engine?.setLighting(lighting), [engine, lighting]);
@@ -179,12 +188,16 @@ export function App() {
     set('inplace', anim.inPlace ? null : 'off');
     set('view', view === 'body' ? null : view);
     set('lighting', lighting === 'studio' ? null : lighting);
+    set('tab', tab === 'animation' ? null : tab);
+    set('fade', anim.fade === 0.3 ? null : String(anim.fade));
+    // animTime is for the first load only: a reload should not jump back to it.
+    if (loaded) url.delete('animTime');
     for (const key of [...url.keys()]) if (MORPH_PARAM.test(key)) url.delete(key);
     for (const [name, w] of weights) url.set(name, String(w));
     const next = `?${url}`;
     if (next !== location.search) history.replaceState(null, '', next);
     document.title = `${selected.name} · Rocketbox avatar table`;
-  }, [selected, lod, anim.clip, anim.inPlace, view, lighting, weights]);
+  }, [selected, lod, anim.clip, anim.inPlace, anim.fade, view, lighting, weights, tab, loaded]);
 
   // ---------- the Animation tab (the demo's pickClip, buildAnimPanel and toggles) ----------
 
@@ -263,6 +276,7 @@ export function App() {
             next={neighbours.next}
             error={loadError}
             onEngine={setEngine}
+            onRetry={retry}
             onStep={step}
           />
         </section>

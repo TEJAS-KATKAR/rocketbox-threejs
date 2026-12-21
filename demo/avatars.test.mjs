@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { animParams, faceWeights, filterAvatars, groupMorphs, loadingFraction, lodNote, lodSummary, mergeAvatars, morphLabel, paramOff, pageMeta, resolveRequest, snippet, threeSnippet, viewFor } from './avatars.js';
+import { COPY_FALLBACK_RESET_MS, COPY_RESET_MS, animParams, copyFallbackHint, faceWeights, filterAvatars, groupMorphs, loadingFraction, lodNote, lodSummary, mergeAvatars, morphLabel, paramOff, pageMeta, resolveRequest, snippet, threeSnippet, viewFor } from './avatars.js';
 const catalog = [
   { id: 'Female_Adult_01', category: 'adults', gender: 'female', age: 'adult', profession: null },
   { id: 'Male_Child_01', category: 'children', gender: 'male', age: 'child', profession: null },
@@ -148,6 +148,40 @@ test('snippet uses the typed ref for every level', () => {
   assert.match(snippet('Male_Adult_01', 'high'), /loadAvatar\(\{ id: 'Male_Adult_01', lod: 'high'/);
 });
 
+test('snippet plays the clip shown in the viewer, from the skeleton the viewer chose', () => {
+  const code = snippet('Male_Child_01', 'mid', { clip: 'wave', skeleton: 'male' });
+  assert.ok(code.includes("import { AvatarAnimator, clipSetUrl, loadAvatar, loadClipSet } from 'rocketbox-threejs';"));
+  assert.ok(code.includes("const clips = await loadClipSet(clipSetUrl('male', '/animations/'));"));
+  assert.ok(code.includes('const animator = new AvatarAnimator(avatar);'));
+  assert.ok(code.includes("animator.play(clips.clipFor('wave', avatar));"));
+  assert.ok(code.includes('// every frame: animator.update(delta);'));
+  assert.ok(code.includes('animator.dispose();'));
+  assert.match(snippet('Female_Adult_01', 'low', { clip: 'sit_down_chair', skeleton: 'female' }),
+    /clipSetUrl\('female', '\/animations\/'\)[\s\S]*clipFor\('sit_down_chair', avatar\)/);
+});
+
+test('snippet holds the clip in place when the viewer does', () => {
+  assert.ok(snippet('Male_Adult_01', 'mid', { clip: 'walk', skeleton: 'male', inPlace: true })
+    .includes("animator.play(clips.clipFor('walk', avatar), { inPlace: true });"));
+  assert.ok(snippet('Male_Adult_01', 'mid', { clip: 'walk', skeleton: 'male', inPlace: false })
+    .includes("animator.play(clips.clipFor('walk', avatar));"));
+  assert.doesNotMatch(snippet('Male_Adult_01', 'mid', { clip: 'idle', skeleton: 'male', inPlace: true }), /inPlace/);
+});
+
+test('snippet with idle or no clip is the plain load', () => {
+  const plain = snippet('Male_Adult_01', 'mid');
+  assert.equal(snippet('Male_Adult_01', 'mid', { clip: 'idle', skeleton: 'male' }), plain);
+  assert.equal(snippet('Male_Adult_01', 'mid', {}), plain);
+  assert.doesNotMatch(plain, /AvatarAnimator|loadClipSet/);
+});
+
+test('snippet with a clip parses as a module', async () => {
+  const code = snippet('Male_Adult_01', 'mid', { clip: 'wave', skeleton: 'male' });
+  // The imports cannot resolve here: replace them, so only the syntax is checked.
+  const body = code.replace(/^import .*$/gm, '');
+  assert.doesNotThrow(() => new Function(`return async () => {${body}}`));
+});
+
 test('plain three.js snippet loads the exact file with meshopt and no Rocketbox dependency', () => {
   const url = "https://example.org/demo/Chris's%20Avatar.full.glb";
   const code = threeSnippet(url);
@@ -281,4 +315,20 @@ test('loadingFraction divides decoded bytes by the decoded size, not the compres
   assert.equal(loadingFraction({ loaded: 25, total: 100, lengthComputable: true }, 0), 0.25);
   assert.equal(loadingFraction({ loaded: 25, total: 100, lengthComputable: true }, undefined), 0.25);
   assert.equal(loadingFraction({ loaded: 25, total: 0, lengthComputable: false }, 0), 0);
+});
+
+test('copyFallbackHint picks Cmd+C on Apple platforms and Ctrl+C elsewhere', () => {
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'macOS' }, platform: 'Win32' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ platform: 'MacIntel' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ platform: 'iPhone' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ platform: 'iPad' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'iOS' } }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: '' }, platform: 'MacIntel' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'Windows' }, platform: 'Win32' }), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint({ platform: 'Linux x86_64' }), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'Android' } }), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint({}), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint(null), 'Press Ctrl+C');
+  assert.equal(COPY_RESET_MS, 1600);
+  assert.ok(COPY_FALLBACK_RESET_MS >= 4000);
 });

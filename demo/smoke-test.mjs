@@ -171,6 +171,16 @@ try {
   const direct = await browser.newContext();
   try {
     await direct.route((url) => url.origin !== origin, (route) => route.fulfill({ body: '' }));
+    // Capture visits locally. Simulate the automatic page view unless the
+    // app defers it until the avatar and its level have been resolved.
+    await direct.route('https://gc.zgo.at/count.js', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+        window.visits = [];
+        window.goatcounter.count = (visit) => window.visits.push(visit);
+        if (!window.goatcounter.no_onload) window.goatcounter.count({});
+      `,
+    }));
     let resumeModel;
     const pendingModel = new Promise((resolve) => { resumeModel = resolve; });
     await direct.route('**/*.glb', async (route) => {
@@ -182,6 +192,17 @@ try {
       const modelStarted = page.waitForRequest('**/*.glb');
       await page.goto(new URL(`?avatar=${encodeURIComponent(id)}`, base).href, { waitUntil: 'domcontentloaded' });
       await modelStarted;
+      await page.waitForLoadState('load');
+      const visits = await page.evaluate(() => window.visits);
+      const path = new URL(base).pathname + `?avatar=${id}&lod=mid`;
+      const title = `${id.replace(/_/g, ' ')} (mid) · rocketbox-threejs`;
+      check('a direct link counts the resolved avatar once', visits.length === 1 &&
+        visits[0].path === path && visits[0].title === title, JSON.stringify(visits));
+      const picture = page.locator('#picture');
+      await page.setViewportSize({ width: 360, height: 740 });
+      check('Save picture is hidden on phones while loading', await picture.isDisabled() && await picture.isHidden());
+      await page.setViewportSize({ width: 421, height: 740 });
+      check('Save picture stays visible on wider screens while loading', await picture.isVisible());
       await page.locator('#home-link').click();
       await page.waitForFunction(() => document.body.dataset.view === 'gallery');
       check('returning to the gallery while a direct-linked model loads keeps the interactive chrome',
@@ -396,6 +417,15 @@ try {
     await page.emulateMedia({ forcedColors: 'none' });
   }
 
+  // The Talk toggle keeps its name: aria-pressed alone says whether the avatar talks (#282).
+  {
+    const talk = page.locator('#talk');
+    await talk.click();
+    check('Talk keeps its label while pressed', (await talk.getAttribute('aria-pressed')) === 'true' && (await talk.textContent()) === 'Talk', await talk.textContent());
+    await talk.click();
+    check('Talk keeps its label when released', (await talk.getAttribute('aria-pressed')) === 'false' && (await talk.textContent()) === 'Talk', await talk.textContent());
+  }
+
   // The Props switch: on from the start; a clip that mimes holding something
   // gets its object in the hand, and the switch takes it away and gives it
   // back. On the fixture (three clips that hold nothing) this only proves
@@ -444,6 +474,88 @@ try {
     check('the Rocketbox example follows the level too', (await code.textContent()).includes("lod: 'low'"));
   }
 
+  // Copy button: "Copied" (1.6 s) when clipboard works; platform-specific
+  // fallback hint ("Press Cmd+C" on macOS, "Press Ctrl+C" elsewhere) kept for
+  // at least 4 s when clipboard write fails.
+  if (opened) {
+    const copyResult = await page.evaluate(async () => {
+      const button = document.getElementById('copy');
+      const snippet = document.getElementById('snippet');
+      const origClipboard = Object.getOwnPropertyDescriptor(window.navigator, 'clipboard');
+      const origPlatform = Object.getOwnPropertyDescriptor(window.navigator, 'platform');
+      const origUad = Object.getOwnPropertyDescriptor(window.navigator, 'userAgentData');
+      const origSetTimeout = window.setTimeout;
+      const origClearTimeout = window.clearTimeout;
+      const runCase = async ({ platform, userAgentData, succeed }) => {
+        const timers = [];
+        window.setTimeout = (fn, ms) => {
+          const entry = { fn, ms, cleared: false };
+          timers.push(entry);
+          return timers.length;
+        };
+        window.clearTimeout = (id) => {
+          if (timers[id - 1]) timers[id - 1].cleared = true;
+        };
+        Object.defineProperty(window.navigator, 'platform', { configurable: true, value: platform });
+        Object.defineProperty(window.navigator, 'userAgentData', { configurable: true, value: userAgentData });
+        Object.defineProperty(window.navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            writeText: () => (succeed ? Promise.resolve() : Promise.reject(new Error('denied'))),
+          },
+        });
+        button.click();
+        await Promise.resolve();
+        await Promise.resolve();
+        const label = button.textContent;
+        const selected = window.getSelection().toString() === snippet.textContent;
+        const timer = timers.at(-1);
+        timer?.fn();
+        return { label, delay: timer?.ms ?? null, selected, restored: button.textContent };
+      };
+      try {
+        const macFallback = await runCase({ platform: 'MacIntel', userAgentData: { platform: 'macOS' }, succeed: false });
+        const winFallback = await runCase({ platform: 'Win32', userAgentData: { platform: 'Windows' }, succeed: false });
+        const copied = await runCase({ platform: 'MacIntel', userAgentData: { platform: 'macOS' }, succeed: true });
+        return { macFallback, winFallback, copied };
+      } finally {
+        window.setTimeout = origSetTimeout;
+        window.clearTimeout = origClearTimeout;
+        const restore = (key, desc) => {
+          if (desc) Object.defineProperty(window.navigator, key, desc);
+          else delete window.navigator[key];
+        };
+        restore('clipboard', origClipboard);
+        restore('platform', origPlatform);
+        restore('userAgentData', origUad);
+        window.getSelection().removeAllRanges();
+      }
+    });
+    check(
+      'Copy fallback on macOS says "Press Cmd+C", selects the code, and stays at least 4 s',
+      copyResult.macFallback.label === 'Press Cmd+C' &&
+        copyResult.macFallback.selected &&
+        copyResult.macFallback.delay >= 4000 &&
+        copyResult.macFallback.restored === 'Copy',
+      JSON.stringify(copyResult.macFallback),
+    );
+    check(
+      'Copy fallback off macOS says "Press Ctrl+C", selects the code, and stays at least 4 s',
+      copyResult.winFallback.label === 'Press Ctrl+C' &&
+        copyResult.winFallback.selected &&
+        copyResult.winFallback.delay >= 4000 &&
+        copyResult.winFallback.restored === 'Copy',
+      JSON.stringify(copyResult.winFallback),
+    );
+    check(
+      'Copy shows "Copied" for 1.6 s when the clipboard works',
+      copyResult.copied.label === 'Copied' &&
+        copyResult.copied.delay === 1600 &&
+        copyResult.copied.restored === 'Copy',
+      JSON.stringify(copyResult.copied),
+    );
+  }
+
   // Without a viewer there is no Next to press.
   if (opened && cards.length > 1) {
     // The next avatar: in the fixture, the other skeleton and its clip set.
@@ -467,12 +579,125 @@ try {
     await page.waitForFunction(() => document.getElementById('m-AK_25_JawOpen').value === '0.5', null, { timeout: 5000 }).catch(() => {});
     check('a slider tweak makes the picker say Custom, and the expression re-applies',
       custom === 'custom' && (await slider('AK_25_JawOpen')) === 0.5, JSON.stringify({ custom, jaw: await slider('AK_25_JawOpen') }));
+    // Plain arrows on the focused canvas step to the previous and next avatar.
+    await page.locator('#scene').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction((n) => document.body.dataset.ready === n, id, { timeout: TIMEOUT });
+    const prevId = await page.evaluate(() => window.rocketboxDemo?.current()?.id ?? null);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((n) => document.body.dataset.ready === n, next, { timeout: TIMEOUT });
+    const nextId = await page.evaluate(() => window.rocketboxDemo?.current()?.id ?? null);
+    check('plain Left and Right arrows on the focused canvas step through avatars',
+      prevId === id && nextId === next, JSON.stringify({ prevId, nextId }));
+
+    // Without reduced motion, an active auto-rotate carries on across avatars.
+    const canvasMoves = async (targetPage) => {
+      const first = await targetPage.locator('#scene').screenshot();
+      await targetPage.waitForTimeout(800);
+      const second = await targetPage.locator('#scene').screenshot();
+      return !first.equals(second);
+    };
+    // Still for one interval within a few seconds: a view that keeps turning
+    // never is, while the last frames of a load settling do not count as motion.
+    const canvasStops = async (targetPage) => {
+      for (let tries = 0; tries < 6; tries++) if (!(await canvasMoves(targetPage))) return true;
+      return false;
+    };
+    await page.locator('#rotate').click();
+    await page.locator('#prev').click();
+    await shown(id);
+    await page.locator('#anim-pause').click();
+    check('without reduced motion, auto-rotate stays pressed and keeps turning on the next avatar',
+      (await page.locator('#rotate').getAttribute('aria-pressed')) === 'true' && await canvasMoves(page));
+    await page.locator('#rotate').click();
+    await page.locator('#anim-pause').click();
+
+    // Under reduced motion, stepping to another avatar stops auto-rotate and clears the button's pressed state.
+    const reduced = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    try {
+      await reduced.route(
+        (url) => url.origin !== origin,
+        (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
+      );
+      const rpage = await reduced.newPage();
+      await rpage.goto(new URL(`?avatar=${encodeURIComponent(id)}`, base).href, { waitUntil: 'load' });
+      await rpage.waitForFunction((n) => document.body.dataset.ready === n, id, { timeout: TIMEOUT });
+      const rotate = rpage.locator('#rotate');
+      await rotate.click();
+      check('reduced motion: clicking Auto-rotate presses the button', (await rotate.getAttribute('aria-pressed')) === 'true');
+      await rpage.locator('#next').click();
+      await rpage.waitForFunction((n) => document.body.dataset.ready === n, next, { timeout: TIMEOUT });
+      check('reduced motion: Next clears Auto-rotate pressed state and stops rotation',
+        (await rotate.getAttribute('aria-pressed')) === 'false' && await canvasStops(rpage));
+      await rotate.click();
+      check('reduced motion: one click on Auto-rotate starts rotation and presses the button',
+        (await rotate.getAttribute('aria-pressed')) === 'true' && await canvasMoves(rpage));
+      await rpage.locator('#prev').click();
+      await rpage.waitForFunction((n) => document.body.dataset.ready === n, id, { timeout: TIMEOUT });
+      check('reduced motion: Previous clears Auto-rotate pressed state and stops rotation',
+        (await rotate.getAttribute('aria-pressed')) === 'false' && await canvasStops(rpage));
+    } finally {
+      await reduced.close();
+    }
   }
 
   // ---------- back ----------
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.body.dataset.view === 'gallery', null, { timeout: TIMEOUT });
   ok('Escape returns to the gallery');
+
+  // Modified arrows on the focused canvas must not step through avatars or
+  // cancel browser shortcuts such as Alt+Left (Back on Windows and Linux).
+  if (opened && cards.length > 1) {
+    const next = cards[1];
+    await page.locator(`#grid a.avatar-card[data-id="${next}"]`).click();
+    await page.waitForFunction((n) => document.body.dataset.ready === n, next, { timeout: TIMEOUT });
+    await page.locator('#scene').focus();
+    await page.evaluate(() => {
+      window.__preventedArrowKeys = [];
+      window.__trackArrowPrevent = (e) => {
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) && e.defaultPrevented) {
+          window.__preventedArrowKeys.push(`${e.altKey ? 'Alt+' : ''}${e.ctrlKey ? 'Ctrl+' : ''}${e.metaKey ? 'Meta+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key}`);
+        }
+      };
+      window.addEventListener('keydown', window.__trackArrowPrevent);
+    });
+    const modified = ['Control+ArrowLeft', 'Control+ArrowRight', 'Meta+ArrowRight', 'Shift+ArrowLeft', 'Shift+ArrowRight', 'Alt+ArrowRight'];
+    if (process.platform !== 'darwin') modified.push('Meta+ArrowLeft');
+    for (const combo of modified) await page.keyboard.press(combo);
+    await page.waitForTimeout(100);
+    const afterModified = await page.evaluate(() => ({
+      view: document.body.dataset.view,
+      id: window.rocketboxDemo?.current()?.id ?? null,
+      avatar: new URL(window.location.href).searchParams.get('avatar'),
+      prevented: window.__preventedArrowKeys.slice(),
+    }));
+    check('Ctrl, Cmd, Shift and Alt+Right on the focused canvas do not change the avatar',
+      afterModified.view === 'viewer' && afterModified.id === next && afterModified.avatar === next && afterModified.prevented.length === 0,
+      JSON.stringify(afterModified));
+    await page.keyboard.press('Alt+ArrowLeft');
+    await page.waitForTimeout(100);
+    const afterAltLeft = await page.evaluate(() => ({
+      view: document.body.dataset.view,
+      id: window.rocketboxDemo?.current()?.id ?? null,
+      avatar: new URL(window.location.href).searchParams.get('avatar'),
+      prevented: window.__preventedArrowKeys.slice(),
+    }));
+    const backToGallery = afterAltLeft.view === 'gallery' && afterAltLeft.avatar === null;
+    const stayedOnAvatar = afterAltLeft.view === 'viewer' && afterAltLeft.id === next && afterAltLeft.avatar === next;
+    check('Alt+Left on the focused canvas is left to the browser instead of opening the previous avatar',
+      afterAltLeft.prevented.length === 0 && (backToGallery || stayedOnAvatar),
+      JSON.stringify(afterAltLeft));
+    if (afterAltLeft.view !== 'gallery') {
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.body.dataset.view === 'gallery', null, { timeout: TIMEOUT });
+    }
+    await page.evaluate(() => {
+      window.removeEventListener('keydown', window.__trackArrowPrevent);
+      delete window.__trackArrowPrevent;
+      delete window.__preventedArrowKeys;
+    });
+  }
   // a late console message or request still counts
   await page.waitForTimeout(250);
 } catch (err) {

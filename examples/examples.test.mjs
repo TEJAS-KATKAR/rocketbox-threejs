@@ -59,6 +59,49 @@ for (const name of VITE_EXAMPLES) {
   });
 }
 
+// The "## Versions" section of a README, the versions it names, by package.
+// "React 19.3.1" is react; "React Three Fiber" and "React DOM" are not.
+const README_VERSIONS = [
+  ['vite', /\bVite (\d+\.\d+\.\d+)/g],
+  ['react', /\bReact (\d+\.\d+\.\d+)/g],
+  ['three', /\bthree\.js (\d+\.\d+\.\d+)/g],
+  ['@vitejs/plugin-react', /`@vitejs\/plugin-react` (\d+\.\d+\.\d+)/g],
+];
+const readmeVersions = (...parts) => {
+  const section = read(...parts).match(/^## Versions\r?\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
+  if (!section) return null;
+  return README_VERSIONS.flatMap(([name, pattern]) =>
+    [...section[1].matchAll(pattern)].map((match) => [name, match[1]]),
+  );
+};
+const pinned = (name) => {
+  const pkg = JSON.parse(read(name, 'package.json'));
+  return { ...pkg.dependencies, ...pkg.devDependencies };
+};
+
+// Dependabot bumps package.json and the lockfile, not the README.
+for (const name of VITE_EXAMPLES) {
+  test(`${name}: the README's Versions section names the versions package.json pins`, () => {
+    const named = readmeVersions(name, 'README.md');
+    if (named === null) return; // no Versions section
+    assert.ok(named.length > 0, 'no versions found in its Versions section');
+    for (const [dependency, version] of named) {
+      assert.equal(version, pinned(name)[dependency], `README.md names ${dependency} ${version}`);
+    }
+  });
+}
+
+test('examples/README.md names the versions the Vite examples pin', () => {
+  const named = readmeVersions('README.md');
+  assert.ok(named?.length > 0, 'no versions found in its Versions section');
+  for (const [dependency, version] of named) {
+    for (const name of VITE_EXAMPLES) {
+      const wanted = pinned(name)[dependency];
+      if (wanted !== undefined) assert.equal(version, wanted, `README.md names ${dependency} ${version}, ${name} pins ${wanted}`);
+    }
+  }
+});
+
 test('the Pages workflow builds every Vite example in source mode', () => {
   const workflow = read('..', '.github', 'workflows', 'pages.yml');
   const loop = workflow.match(/for name in ([a-z -]+); do\n\s+\(\n\s+cd "examples\/\$name"\n[\s\S]*?\n\s+\)\n/);
@@ -255,4 +298,108 @@ test('the plain examples join ?base= URLs like joinAssetUrl: query wins over the
     assert.equal(call('./avatars', 'a.glb'), './avatars/a.glb');
     assert.equal(call('https://example.org/avatars/#frag', 'a.glb'), 'https://example.org/avatars/a.glb#frag');
   }
+});
+
+// Node imports the example's TypeScript source directly, which needs type
+// stripping: on by default from Node 22.18.
+test('react-avatar-table: search matches word prefixes in both the table and the palette', { skip: !process.features.typescript && 'needs Node 22.18 or later' }, async () => {
+  // Regression for #299: hay.includes("male") matched "female".
+  const { EVERYDAY, filterAvatars } = await import('./react-avatar-table/src/avatars.ts');
+  const catalog = JSON.parse(read('..', 'pipeline', 'avatars.json')).avatars;
+  const rows = catalog.map((a) => ({
+    id: a.id,
+    name: a.id.replace(/_/g, ' '),
+    gender: a.gender === 'female' || a.gender === 'male' ? a.gender : null,
+    age: a.age ?? 'adult',
+    profession: a.profession ?? EVERYDAY,
+  }));
+
+  const male = filterAvatars(rows, 'male');
+  assert.equal(male.length, 74);
+  assert.ok(male.every((r) => r.gender === 'male'));
+
+  const female = filterAvatars(rows, 'female');
+  assert.equal(female.length, 41);
+  assert.ok(female.every((r) => r.gender === 'female'));
+
+  const businessMale = filterAvatars(rows, 'business male');
+  assert.equal(businessMale.length, 7);
+  assert.ok(businessMale.every((r) => r.profession === 'Business' && r.gender === 'male'));
+
+  // Partial words still match from the start of a word.
+  const busi = filterAvatars(rows, 'busi');
+  assert.equal(busi.length, 11);
+  assert.ok(busi.every((r) => r.profession === 'Business'));
+
+  const adultZero = filterAvatars(rows, 'adult 0');
+  assert.equal(adultZero.length, 91);
+  assert.ok(adultZero.some((r) => r.id === 'Female_Adult_01'));
+  assert.ok(adultZero.some((r) => r.id === 'Male_Adult_01'));
+  assert.ok(adultZero.every((r) => r.age === 'adult' && /\b0\d$/.test(r.name)));
+
+  // Empty / whitespace queries return all rows; case and extra spaces are ignored.
+  assert.equal(filterAvatars(rows, '').length, rows.length);
+  assert.equal(filterAvatars(rows, '   ').length, rows.length);
+  assert.deepEqual(
+    filterAvatars(rows, '  MALE   Business  ').map((r) => r.id),
+    businessMale.map((r) => r.id),
+  );
+
+  // Both components delegate filtering to the shared helper.
+  for (const file of ['DataGridPattern.tsx', 'AvatarPalette.tsx']) {
+    const source = read('react-avatar-table', 'src', file);
+    assert.match(source, /\bfilterAvatars\(/, `${file} does not call filterAvatars`);
+    assert.doesNotMatch(source, /\bhay\.includes\(/, `${file} still uses substring matching`);
+  }
+});
+
+test('react-avatar-table: the address follows the tab and crossfade, and animTime is for the first load', () => {
+  // Regression for #298: tab, fade and animTime stayed in the address, so a reload undid the choice.
+  const source = read('react-avatar-table', 'src', 'App.tsx');
+  const effect = source.match(/\/\/ The URL follows what is shown[\s\S]*?\}, \[([^\]]*)\]\);/);
+  assert.ok(effect, 'no URL effect in App.tsx');
+  assert.match(effect[0], /set\('tab', tab === 'animation' \? null : tab\)/);
+  assert.match(effect[0], /set\('fade', anim\.fade === 0\.3 \? null : String\(anim\.fade\)\)/);
+  assert.match(effect[0], /if \(loaded\) url\.delete\('animTime'\)/);
+  for (const dep of ['tab', 'anim.fade', 'loaded']) assert.ok(effect[1].split(', ').includes(dep), `${dep} is not a dependency`);
+});
+
+test('react-avatar-table: face weights in the address are clamped to 0–1', () => {
+  // Regression for #296: firstWeights stored the number as it came, so
+  // ?AK_25_JawOpen=5 stretched the jaw past the slider's range.
+  const app = read('react-avatar-table', 'src', 'App.tsx');
+  const declaration = app.match(/const firstWeights = \(\) => \{[\s\S]*?\n\};/);
+  assert.ok(declaration, 'firstWeights was not found in App.tsx');
+  const weights = (search) =>
+    // Spread into this realm's arrays: the map is built inside the vm.
+    [
+      ...runInNewContext(`${declaration[0].replace('Map<string, number>', 'Map')}; firstWeights()`, {
+        params: new URLSearchParams(search),
+        MORPH_PARAM: /^(AK|AA_VI|AU|SR|HB)_/,
+      }),
+    ].map((entry) => [...entry]);
+  assert.deepEqual(weights('AK_25_JawOpen=5'), [['AK_25_JawOpen', 1]]);
+  assert.deepEqual(weights('AK_25_JawOpen=0.5&AA_VI_13_O=2'), [
+    ['AK_25_JawOpen', 0.5],
+    ['AA_VI_13_O', 1],
+  ]);
+  // At or below zero, and values that are not numbers, leave no weight
+  // behind, so the address sync drops them instead of writing them back.
+  assert.deepEqual(weights('AK_25_JawOpen=-1'), []);
+  assert.deepEqual(weights('AK_25_JawOpen=abc&AU_01_X=&avatar=Business_Female_01'), []);
+  assert.deepEqual(weights('AK_25_JawOpen=Infinity'), []);
+});
+
+
+test('the plain examples announce their status line', () => {
+  // Regression for #285: #status had no role, so a screen reader said nothing
+  // when the line changed. #shapes changes every frame and must stay silent.
+  for (const example of ['plain-html', 'face-tracking']) {
+    const tag = read(example, 'index.html').match(/<div id="status"[^>]*>/);
+    assert.ok(tag, `${example}: #status was not found`);
+    assert.match(tag[0], /\srole="status"/, `${example}: #status has no role="status"`);
+  }
+  const shapes = read('face-tracking', 'index.html').match(/<div id="shapes"[^>]*>/);
+  assert.ok(shapes, '#shapes was not found');
+  assert.doesNotMatch(shapes[0], /\s(role|aria-live)=/);
 });

@@ -6,6 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
+Fixes to the library, the demo and the examples, nearly all from outside contributors: `setMorph` refuses a weight that is not a number, importing the package no longer compiles the meshopt decoder, the demo recovers from a failed load and a lost WebGL context, and the demo and the avatar table example are easier to use with the keyboard and a screen reader.
+
+### Changed
+
+- The demo viewer's rocketbox-threejs code now plays the clip you picked in the Animation card, from the clip set the viewer uses for that avatar (children get the set of their gender). With `idle` it is the same code as before. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#271](https://github.com/ch-bas/rocketbox-threejs/pull/271), [#262](https://github.com/ch-bas/rocketbox-threejs/issues/262)).
+
+### Fixed
+
+- `setMorph` throws a `TypeError` for a weight that is not a number (a string, `undefined`, `null`) and a `RangeError` for `NaN`, naming the shape, instead of storing it in the mesh's influences where it breaks the morphed vertices. Weights below 0 and above 1 still work. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#268](https://github.com/ch-bas/rocketbox-threejs/pull/268), [#264](https://github.com/ch-bas/rocketbox-threejs/issues/264)).
+- `demo/build.mjs` (`npm run demo:build`), `demo/make-fixture.mjs` and `demo/test-site.mjs` run when started through a symlinked path instead of silently exiting 0; they use the shared `isMain` helper in `pipeline/paths.mjs`, as the pipeline scripts do. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#269](https://github.com/ch-bas/rocketbox-threejs/pull/269), [#263](https://github.com/ch-bas/rocketbox-threejs/issues/263)).
+- Demo: a direct link to an avatar is counted as that avatar at its level, not as a gallery visit. Thanks to [@Aman-Jangid](https://github.com/Aman-Jangid) ([#276](https://github.com/ch-bas/rocketbox-threejs/pull/276), [#82](https://github.com/ch-bas/rocketbox-threejs/issues/82)).
+- The demo clears the previous avatar and its stats if the next load fails. You can retry the avatar or the gallery, and a message explains when animations are missing. Thanks to [@Valexander7](https://github.com/Valexander7) ([#274](https://github.com/ch-bas/rocketbox-threejs/pull/274), [#34](https://github.com/ch-bas/rocketbox-threejs/issues/34)).
+- The demo explains when WebGL is unavailable or interrupted and restores the lighting when the 3D view returns. Thanks to [@Valexander7](https://github.com/Valexander7) ([#275](https://github.com/ch-bas/rocketbox-threejs/pull/275), [#83](https://github.com/ch-bas/rocketbox-threejs/issues/83)).
+- Demo: with reduced motion set, stepping to the previous or next avatar clears the Auto-rotate button's pressed state when rotation stops, so one click turns it back on. Thanks to [@guobingke](https://github.com/guobingke) ([#289](https://github.com/ch-bas/rocketbox-threejs/pull/289), [#279](https://github.com/ch-bas/rocketbox-threejs/issues/279)).
+- Importing the package no longer compiles the meshopt WebAssembly decoder: three's `MeshoptDecoder` is loaded with a dynamic `import()` on first use of the default loader (or of a loader `loadAvatar`/`loadClipSet` attaches it to), so pages that only import helpers, and pages whose CSP forbids WebAssembly, meet no decoder until a compressed file is decoded. Thanks to [@kanalia7355](https://github.com/kanalia7355) ([#277](https://github.com/ch-bas/rocketbox-threejs/pull/277), [#54](https://github.com/ch-bas/rocketbox-threejs/issues/54)).
+- Avatar table example: only the selected tab sets `aria-controls`, so no tab names a panel that is not on the page. Thanks to [@m7wr](https://github.com/m7wr) ([#301](https://github.com/ch-bas/rocketbox-threejs/pull/301), [#297](https://github.com/ch-bas/rocketbox-threejs/issues/297)).
+- Avatar table example: searching in the table or the Go to avatar palette matches word prefixes instead of substrings, so `"male"` finds only male avatars. Thanks to [@m7wr](https://github.com/m7wr) ([#302](https://github.com/ch-bas/rocketbox-threejs/pull/302), [#299](https://github.com/ch-bas/rocketbox-threejs/issues/299)).
+- Avatar table example: the address follows the selected tab and the crossfade, and drops `animTime` after the first load, so a reload no longer brings back old settings. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#308](https://github.com/ch-bas/rocketbox-threejs/pull/308), [#298](https://github.com/ch-bas/rocketbox-threejs/issues/298)).
+- Avatar table example: face weights read from the address are clamped to the sliders' 0–1 range, so `?AK_25_JawOpen=5` opens the jaw fully instead of stretching it past its range, and values at or below zero or that are not numbers are dropped from the address. Thanks to [@Dani-Google](https://github.com/Dani-Google) ([#306](https://github.com/ch-bas/rocketbox-threejs/pull/306), [#296](https://github.com/ch-bas/rocketbox-threejs/issues/296)).
+- Demo: on screens up to 420 px wide, the disabled Save picture button no longer peeks out from under the loading or error message. Thanks to [@Aman-Jangid](https://github.com/Aman-Jangid) ([#310](https://github.com/ch-bas/rocketbox-threejs/pull/310), [#293](https://github.com/ch-bas/rocketbox-threejs/issues/293)).
+- Demo: pressing Enter in the gallery search opens the avatar when exactly one result matches. Thanks to [@Yashzz26](https://github.com/Yashzz26) ([#311](https://github.com/ch-bas/rocketbox-threejs/pull/311), [#294](https://github.com/ch-bas/rocketbox-threejs/issues/294)).
+- Face tracking and plain HTML examples: the status line is a live region (`role="status"`), so a screen reader reads each new status, such as a refused camera. Thanks to [@DYNOSuprovo](https://github.com/DYNOSuprovo) ([#312](https://github.com/ch-bas/rocketbox-threejs/pull/312), [#285](https://github.com/ch-bas/rocketbox-threejs/issues/285)).
+- Demo: modifier-key arrow shortcuts such as `Alt+Left` on the focused 3D view no longer step through avatars or cancel browser navigation. Thanks to [@m7wr](https://github.com/m7wr) ([#315](https://github.com/ch-bas/rocketbox-threejs/pull/315), [#280](https://github.com/ch-bas/rocketbox-threejs/issues/280)).
+- Demo: when the clipboard cannot be written, the Copy button now says `Press Cmd+C` on macOS and iOS (`Press Ctrl+C` elsewhere) and keeps the hint visible for 4 s instead of 1.6 s. Thanks to [@m7wr](https://github.com/m7wr) ([#314](https://github.com/ch-bas/rocketbox-threejs/pull/314), [#281](https://github.com/ch-bas/rocketbox-threejs/issues/281)).
+- Demo: the Talk button keeps its name while the avatar talks, so a screen reader says "Talk, pressed" instead of "Stop talking, pressed", and the button no longer changes width. Thanks to [@prascli](https://github.com/prascli) ([#316](https://github.com/ch-bas/rocketbox-threejs/pull/316), [#282](https://github.com/ch-bas/rocketbox-threejs/issues/282)).
+- Avatar table example: a failed avatar load now shows a Retry button on the error line, so the same avatar can be loaded again without choosing another one first; the keyboard focus moves to the Next button while the retry runs. Thanks to [@aditya0si](https://github.com/aditya0si) ([#305](https://github.com/ch-bas/rocketbox-threejs/pull/305), [#288](https://github.com/ch-bas/rocketbox-threejs/issues/288)).
+- Demo: pressing Escape on the Examples page returns to the gallery and restores focus on the link that opened it. Thanks to [@Poda204](https://github.com/Poda204) ([#320](https://github.com/ch-bas/rocketbox-threejs/pull/320), [#295](https://github.com/ch-bas/rocketbox-threejs/issues/295)).
+
 ## [0.2.0] - 2026-12-20
 
 New features for the library, the pipeline, the demo and the examples, with many fixes from outside contributors: facial expressions by name, objects in the hand, clips that say where they leave the avatar so it can sit on a chair you placed, loads you can cancel, one default loader for avatars and clip sets with progress, a lot less GPU memory for two avatars, clearer errors for wrong arguments in the library and the pipeline, and a demo that saves a picture and offers a direct download with a plain three.js example. The clip files and four avatars are rebuilt for this release.
@@ -209,7 +239,8 @@ The first release: all 115 Microsoft Rocketbox avatars as optimised glTF, in fou
 - Demo: URL parameters (`anim`, `inplace`, `animTime`, `view`) apply to the avatar they open, not to every later one; `inplace` takes 0, false, off or no; a finished play-once clip replays on a second click.
 - Samples fall back to the child's gender for the clip set.
 
-[Unreleased]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.3...v0.1.4

@@ -18,12 +18,12 @@
       "gzip": 147
     },
     "dist/avatar.js": {
-      "raw": 18131,
-      "gzip": 5934
+      "raw": 23368,
+      "gzip": 7565
     },
     "dist/clips.js": {
-      "raw": 16347,
-      "gzip": 5599
+      "raw": 17454,
+      "gzip": 5894
     },
     "dist/dispose.js": {
       "raw": 4253,
@@ -38,16 +38,16 @@
       "gzip": 266
     },
     "dist/hands.js": {
-      "raw": 6752,
-      "gzip": 2671
+      "raw": 7272,
+      "gzip": 2872
     },
     "dist/index.js": {
       "raw": 438,
       "gzip": 255
     },
     "dist/lod.js": {
-      "raw": 1798,
-      "gzip": 854
+      "raw": 2733,
+      "gzip": 1169
     },
     "dist/names.js": {
       "raw": 567,
@@ -62,8 +62,8 @@
       "gzip": 337
     },
     "bundle: import { loadAvatar }": {
-      "raw": 9858,
-      "gzip": 3703
+      "raw": 11841,
+      "gzip": 4375
     }
   }
 }

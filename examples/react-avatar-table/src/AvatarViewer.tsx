@@ -15,15 +15,32 @@ interface Props {
   next: AvatarRow | null;
   error: string | null;
   onEngine: (engine: ViewerEngine | null) => void;
+  onRetry: () => void;
   onStep: (step: -1 | 1) => void;
+}
+
+interface FocusStop {
+  disabled?: boolean;
+  focus: () => void;
+}
+
+/**
+ * Pressing Retry removes the error line, and the Retry button with it, while
+ * the load runs. The focus must not fall back to the page: it goes to the Next
+ * button, one Tab before Retry, so that a retry that fails again is one Tab
+ * away, or to the 3D view when there is no next avatar.
+ */
+export function focusAfterRetry(next: FocusStop | null, canvas: FocusStop | null) {
+  (next && !next.disabled ? next : canvas)?.focus();
 }
 
 /**
  * The 3D stage: the canvas the engine draws on, previous / next buttons, the
  * loading bar and the error line. The engine is made once and freed on unmount.
  */
-export function AvatarViewer({ row, prev, next, error, onEngine, onStep }: Props) {
+export function AvatarViewer({ row, prev, next, error, onEngine, onRetry, onStep }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
 
   useEffect(() => {
@@ -69,6 +86,7 @@ export function AvatarViewer({ row, prev, next, error, onEngine, onStep }: Props
             <span aria-hidden="true">‹</span>
           </button>
           <button
+            ref={nextRef}
             type="button"
             className="btn btn-glass btn-icon"
             id="next"
@@ -97,9 +115,19 @@ export function AvatarViewer({ row, prev, next, error, onEngine, onStep }: Props
         </div>
       )}
       {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+        <div className="error">
+          <span role="alert">{error}</span>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => {
+              focusAfterRetry(nextRef.current, canvasRef.current);
+              onRetry();
+            }}
+          >
+            Retry
+          </button>
+        </div>
       )}
     </div>
   );
