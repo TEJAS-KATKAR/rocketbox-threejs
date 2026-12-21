@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { animParams, faceWeights, filterAvatars, groupMorphs, loadingFraction, lodNote, lodSummary, mergeAvatars, morphLabel, paramOff, pageMeta, resolveRequest, snippet, threeSnippet, viewFor } from './avatars.js';
+import { COPY_FALLBACK_RESET_MS, COPY_RESET_MS, animParams, copyFallbackHint, faceWeights, filterAvatars, groupMorphs, loadingFraction, lodNote, lodSummary, mergeAvatars, morphLabel, paramOff, pageMeta, resolveRequest, snippet, threeSnippet, viewFor } from './avatars.js';
 const catalog = [
   { id: 'Female_Adult_01', category: 'adults', gender: 'female', age: 'adult', profession: null },
   { id: 'Male_Child_01', category: 'children', gender: 'male', age: 'child', profession: null },
@@ -315,4 +315,20 @@ test('loadingFraction divides decoded bytes by the decoded size, not the compres
   assert.equal(loadingFraction({ loaded: 25, total: 100, lengthComputable: true }, 0), 0.25);
   assert.equal(loadingFraction({ loaded: 25, total: 100, lengthComputable: true }, undefined), 0.25);
   assert.equal(loadingFraction({ loaded: 25, total: 0, lengthComputable: false }, 0), 0);
+});
+
+test('copyFallbackHint picks Cmd+C on Apple platforms and Ctrl+C elsewhere', () => {
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'macOS' }, platform: 'Win32' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ platform: 'MacIntel' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ platform: 'iPhone' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ platform: 'iPad' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'iOS' } }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: '' }, platform: 'MacIntel' }), 'Press Cmd+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'Windows' }, platform: 'Win32' }), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint({ platform: 'Linux x86_64' }), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint({ userAgentData: { platform: 'Android' } }), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint({}), 'Press Ctrl+C');
+  assert.equal(copyFallbackHint(null), 'Press Ctrl+C');
+  assert.equal(COPY_RESET_MS, 1600);
+  assert.ok(COPY_FALLBACK_RESET_MS >= 4000);
 });

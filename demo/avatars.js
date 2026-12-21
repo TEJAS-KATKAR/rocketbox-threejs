@@ -347,3 +347,12 @@ const gltf = await loader.loadAsync(
 );
 scene.add(gltf.scene);`;
 }
+
+export const COPY_RESET_MS = 1600;
+export const COPY_FALLBACK_RESET_MS = 4000;
+
+/** Keyboard hint when the clipboard cannot be written: Cmd+C on Apple platforms, Ctrl+C elsewhere. */
+export function copyFallbackHint(nav = globalThis.navigator) {
+  const platform = nav?.userAgentData?.platform || nav?.platform || '';
+  return /mac|iphone|ipad|\bios\b/i.test(platform) ? 'Press Cmd+C' : 'Press Ctrl+C';
+}

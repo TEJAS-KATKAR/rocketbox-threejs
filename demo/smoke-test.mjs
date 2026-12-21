@@ -465,6 +465,88 @@ try {
     check('the Rocketbox example follows the level too', (await code.textContent()).includes("lod: 'low'"));
   }
 
+  // Copy button: "Copied" (1.6 s) when clipboard works; platform-specific
+  // fallback hint ("Press Cmd+C" on macOS, "Press Ctrl+C" elsewhere) kept for
+  // at least 4 s when clipboard write fails.
+  if (opened) {
+    const copyResult = await page.evaluate(async () => {
+      const button = document.getElementById('copy');
+      const snippet = document.getElementById('snippet');
+      const origClipboard = Object.getOwnPropertyDescriptor(window.navigator, 'clipboard');
+      const origPlatform = Object.getOwnPropertyDescriptor(window.navigator, 'platform');
+      const origUad = Object.getOwnPropertyDescriptor(window.navigator, 'userAgentData');
+      const origSetTimeout = window.setTimeout;
+      const origClearTimeout = window.clearTimeout;
+      const runCase = async ({ platform, userAgentData, succeed }) => {
+        const timers = [];
+        window.setTimeout = (fn, ms) => {
+          const entry = { fn, ms, cleared: false };
+          timers.push(entry);
+          return timers.length;
+        };
+        window.clearTimeout = (id) => {
+          if (timers[id - 1]) timers[id - 1].cleared = true;
+        };
+        Object.defineProperty(window.navigator, 'platform', { configurable: true, value: platform });
+        Object.defineProperty(window.navigator, 'userAgentData', { configurable: true, value: userAgentData });
+        Object.defineProperty(window.navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            writeText: () => (succeed ? Promise.resolve() : Promise.reject(new Error('denied'))),
+          },
+        });
+        button.click();
+        await Promise.resolve();
+        await Promise.resolve();
+        const label = button.textContent;
+        const selected = window.getSelection().toString() === snippet.textContent;
+        const timer = timers.at(-1);
+        timer?.fn();
+        return { label, delay: timer?.ms ?? null, selected, restored: button.textContent };
+      };
+      try {
+        const macFallback = await runCase({ platform: 'MacIntel', userAgentData: { platform: 'macOS' }, succeed: false });
+        const winFallback = await runCase({ platform: 'Win32', userAgentData: { platform: 'Windows' }, succeed: false });
+        const copied = await runCase({ platform: 'MacIntel', userAgentData: { platform: 'macOS' }, succeed: true });
+        return { macFallback, winFallback, copied };
+      } finally {
+        window.setTimeout = origSetTimeout;
+        window.clearTimeout = origClearTimeout;
+        const restore = (key, desc) => {
+          if (desc) Object.defineProperty(window.navigator, key, desc);
+          else delete window.navigator[key];
+        };
+        restore('clipboard', origClipboard);
+        restore('platform', origPlatform);
+        restore('userAgentData', origUad);
+        window.getSelection().removeAllRanges();
+      }
+    });
+    check(
+      'Copy fallback on macOS says "Press Cmd+C", selects the code, and stays at least 4 s',
+      copyResult.macFallback.label === 'Press Cmd+C' &&
+        copyResult.macFallback.selected &&
+        copyResult.macFallback.delay >= 4000 &&
+        copyResult.macFallback.restored === 'Copy',
+      JSON.stringify(copyResult.macFallback),
+    );
+    check(
+      'Copy fallback off macOS says "Press Ctrl+C", selects the code, and stays at least 4 s',
+      copyResult.winFallback.label === 'Press Ctrl+C' &&
+        copyResult.winFallback.selected &&
+        copyResult.winFallback.delay >= 4000 &&
+        copyResult.winFallback.restored === 'Copy',
+      JSON.stringify(copyResult.winFallback),
+    );
+    check(
+      'Copy shows "Copied" for 1.6 s when the clipboard works',
+      copyResult.copied.label === 'Copied' &&
+        copyResult.copied.delay === 1600 &&
+        copyResult.copied.restored === 'Copy',
+      JSON.stringify(copyResult.copied),
+    );
+  }
+
   // Without a viewer there is no Next to press.
   if (opened && cards.length > 1) {
     // The next avatar: in the fixture, the other skeleton and its clip set.
