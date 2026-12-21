@@ -26,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Demo: on screens up to 420 px wide, the disabled Save picture button no longer peeks out from under the loading or error message. Thanks to [@Aman-Jangid](https://github.com/Aman-Jangid) ([#310](https://github.com/ch-bas/rocketbox-threejs/pull/310), [#293](https://github.com/ch-bas/rocketbox-threejs/issues/293)).
 - Demo: pressing Enter in the gallery search opens the avatar when exactly one result matches. Thanks to [@Yashzz26](https://github.com/Yashzz26) ([#311](https://github.com/ch-bas/rocketbox-threejs/pull/311), [#294](https://github.com/ch-bas/rocketbox-threejs/issues/294)).
 - Face tracking and plain HTML examples: the status line is a live region (`role="status"`), so a screen reader reads each new status, such as a refused camera. Thanks to [@DYNOSuprovo](https://github.com/DYNOSuprovo) ([#312](https://github.com/ch-bas/rocketbox-threejs/pull/312), [#285](https://github.com/ch-bas/rocketbox-threejs/issues/285)).
+- Demo: modifier-key arrow shortcuts such as `Alt+Left` on the focused 3D view no longer step through avatars or cancel browser navigation. Thanks to [@m7wr](https://github.com/m7wr) ([#315](https://github.com/ch-bas/rocketbox-threejs/pull/315), [#280](https://github.com/ch-bas/rocketbox-threejs/issues/280)).
+
 
 ## [0.2.0] - 2026-12-20
 
