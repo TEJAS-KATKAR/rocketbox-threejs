@@ -179,12 +179,16 @@ export function App() {
     set('inplace', anim.inPlace ? null : 'off');
     set('view', view === 'body' ? null : view);
     set('lighting', lighting === 'studio' ? null : lighting);
+    set('tab', tab === 'animation' ? null : tab);
+    set('fade', anim.fade === 0.3 ? null : String(anim.fade));
+    // animTime is for the first load only: a reload should not jump back to it.
+    if (loaded) url.delete('animTime');
     for (const key of [...url.keys()]) if (MORPH_PARAM.test(key)) url.delete(key);
     for (const [name, w] of weights) url.set(name, String(w));
     const next = `?${url}`;
     if (next !== location.search) history.replaceState(null, '', next);
     document.title = `${selected.name} · Rocketbox avatar table`;
-  }, [selected, lod, anim.clip, anim.inPlace, view, lighting, weights]);
+  }, [selected, lod, anim.clip, anim.inPlace, anim.fade, view, lighting, weights, tab, loaded]);
 
   // ---------- the Animation tab (the demo's pickClip, buildAnimPanel and toggles) ----------
 
