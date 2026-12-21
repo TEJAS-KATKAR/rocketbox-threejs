@@ -276,7 +276,6 @@ export function createViewer({ avatars, navigate, viewerHref }) {
   function setTalking(on) {
     talking = on && morphNames.some((n) => n.startsWith('AA_VI_'));
     $('talk').setAttribute('aria-pressed', String(talking));
-    $('talk').textContent = talking ? 'Stop talking' : 'Talk';
     talkStart = seconds();
     if (!talking) applyWeights();
   }
