@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
+Fixes to the library, the demo and the examples, nearly all from outside contributors: `setMorph` refuses a weight that is not a number, importing the package no longer compiles the meshopt decoder, the demo recovers from a failed load and a lost WebGL context, and the demo and the avatar table example are easier to use with the keyboard and a screen reader.
+
 ### Changed
 
 - The demo viewer's rocketbox-threejs code now plays the clip you picked in the Animation card, from the clip set the viewer uses for that avatar (children get the set of their gender). With `idle` it is the same code as before. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#271](https://github.com/ch-bas/rocketbox-threejs/pull/271), [#262](https://github.com/ch-bas/rocketbox-threejs/issues/262)).
@@ -235,7 +239,8 @@ The first release: all 115 Microsoft Rocketbox avatars as optimised glTF, in fou
 - Demo: URL parameters (`anim`, `inplace`, `animTime`, `view`) apply to the avatar they open, not to every later one; `inplace` takes 0, false, off or no; a finished play-once clip replays on a second click.
 - Samples fall back to the child's gender for the clip set.
 
-[Unreleased]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.3...v0.1.4
