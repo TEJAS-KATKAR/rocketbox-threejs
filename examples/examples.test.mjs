@@ -256,3 +256,14 @@ test('the plain examples join ?base= URLs like joinAssetUrl: query wins over the
     assert.equal(call('https://example.org/avatars/#frag', 'a.glb'), 'https://example.org/avatars/a.glb#frag');
   }
 });
+
+test('react-avatar-table: the address follows the tab and crossfade, and animTime is for the first load', () => {
+  // Regression for #298: tab, fade and animTime stayed in the address, so a reload undid the choice.
+  const source = read('react-avatar-table', 'src', 'App.tsx');
+  const effect = source.match(/\/\/ The URL follows what is shown[\s\S]*?\}, \[([^\]]*)\]\);/);
+  assert.ok(effect, 'no URL effect in App.tsx');
+  assert.match(effect[0], /set\('tab', tab === 'animation' \? null : tab\)/);
+  assert.match(effect[0], /set\('fade', anim\.fade === 0\.3 \? null : String\(anim\.fade\)\)/);
+  assert.match(effect[0], /if \(loaded\) url\.delete\('animTime'\)/);
+  for (const dep of ['tab', 'anim.fade', 'loaded']) assert.ok(effect[1].split(', ').includes(dep), `${dep} is not a dependency`);
+});

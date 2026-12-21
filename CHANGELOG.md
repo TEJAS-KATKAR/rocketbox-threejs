@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- React avatar table example: the address follows the selected tab and the crossfade, and drops `animTime` after the first load, so a reload no longer brings back old settings ([#298](https://github.com/ch-bas/rocketbox-threejs/issues/298)).
+
 ## [0.2.0] - 2026-12-20
 
 New features for the library, the pipeline, the demo and the examples, with many fixes from outside contributors: facial expressions by name, objects in the hand, clips that say where they leave the avatar so it can sit on a chair you placed, loads you can cancel, one default loader for avatars and clip sets with progress, a lot less GPU memory for two avatars, clearer errors for wrong arguments in the library and the pipeline, and a demo that saves a picture and offers a direct download with a plain three.js example. The clip files and four avatars are rebuilt for this release.
