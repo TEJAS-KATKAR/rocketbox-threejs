@@ -403,3 +403,12 @@ test('the plain examples announce their status line', () => {
   assert.ok(shapes, '#shapes was not found');
   assert.doesNotMatch(shapes[0], /\s(role|aria-live)=/);
 });
+
+
+test('face-tracking: the fake input button toggles the fake source off', () => {
+  const main = read('face-tracking', 'main.js');
+  assert.match(main, /fakeButton\.textContent = 'Stop fake input';/);
+  assert.match(main, /fakeButton\.textContent = 'Try without a camera';/);
+  assert.match(main, /if \(fakeRunning\) stopSource\(\);/);
+  assert.match(main, /else startFake\(\);/);
+});

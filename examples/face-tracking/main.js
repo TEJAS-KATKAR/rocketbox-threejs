@@ -182,6 +182,7 @@ function updateAvatar(delta) {
 
 let source = null; // { next(time): void, stop(): void }
 let pendingCamera = null;
+let fakeRunning = false;
 
 function releaseCamera(stream) {
   for (const track of stream.getTracks()) track.stop();
@@ -286,6 +287,8 @@ function startFake() {
     },
     stop() {},
   };
+  fakeRunning = true;
+  fakeButton.textContent = 'Stop fake input';
   status.textContent = 'Fake input: sine-wave blendshapes, no camera.';
   document.body.dataset.ready = 'true';
 }
@@ -300,11 +303,16 @@ function stopSource() {
   headTarget.identity();
   cameraButton.textContent = 'Start camera';
   cameraButton.disabled = false;
+  fakeRunning = false;
+  fakeButton.textContent = 'Try without a camera';
   status.textContent = `${AVATAR} is ready.`;
 }
 
 cameraButton.addEventListener('click', () => (source && !video.hidden ? stopSource() : startCamera()));
-fakeButton.addEventListener('click', startFake);
+fakeButton.addEventListener('click', () => {
+  if (fakeRunning) stopSource();
+  else startFake();
+});
 cameraButton.disabled = false;
 fakeButton.disabled = false;
 status.textContent = `${AVATAR} is ready.`;
