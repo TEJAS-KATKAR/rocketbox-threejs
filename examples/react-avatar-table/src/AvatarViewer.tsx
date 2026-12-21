@@ -15,6 +15,7 @@ interface Props {
   next: AvatarRow | null;
   error: string | null;
   onEngine: (engine: ViewerEngine | null) => void;
+  onRetry: () => void;
   onStep: (step: -1 | 1) => void;
 }
 
@@ -22,7 +23,7 @@ interface Props {
  * The 3D stage: the canvas the engine draws on, previous / next buttons, the
  * loading bar and the error line. The engine is made once and freed on unmount.
  */
-export function AvatarViewer({ row, prev, next, error, onEngine, onStep }: Props) {
+export function AvatarViewer({ row, prev, next, error, onEngine, onRetry, onStep }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
 
@@ -97,9 +98,12 @@ export function AvatarViewer({ row, prev, next, error, onEngine, onStep }: Props
         </div>
       )}
       {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+        <div className="error">
+          <span role="alert">{error}</span>
+          <button type="button" className="btn btn-small" onClick={onRetry}>
+            Retry
+          </button>
+        </div>
       )}
     </div>
   );

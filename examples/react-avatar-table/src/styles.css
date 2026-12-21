@@ -195,12 +195,19 @@ code {
   left: 16px;
   right: 16px;
   bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid #7a3a32;
   background: rgb(40 16 14 / 0.94);
   color: var(--error);
+}
+.error .btn {
+  flex: none;
 }
 
 /* ---------- buttons and fields ---------- */
