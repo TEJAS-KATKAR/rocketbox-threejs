@@ -403,3 +403,15 @@ test('the plain examples announce their status line', () => {
   assert.ok(shapes, '#shapes was not found');
   assert.doesNotMatch(shapes[0], /\s(role|aria-live)=/);
 });
+
+
+test('vite-library: disposing disables the button, removes the canvas and stops resizing', () => {
+  const main = read('vite-library', 'main.js');
+  const unmount = main.match(/function unmount\(\) \{[\s\S]*?\n\}/);
+  assert.ok(unmount, 'unmount() was not found in vite-library/main.js');
+  assert.match(unmount[0], /if \(disposed\) return;/);
+  assert.match(unmount[0], /removeEventListener\('resize', resize\);/);
+  assert.match(unmount[0], /renderer\.domElement\.remove\(\);/);
+  assert.match(unmount[0], /unmountButton\.disabled = true;/);
+  assert.match(main, /if \(disposed\) \{\n\s+mid\.dispose\(\);\n\s+low\.dispose\(\);\n\s+return;\n\s+\}/);
+});
