@@ -597,6 +597,12 @@ try {
       const second = await targetPage.locator('#scene').screenshot();
       return !first.equals(second);
     };
+    // Still for one interval within a few seconds: a view that keeps turning
+    // never is, while the last frames of a load settling do not count as motion.
+    const canvasStops = async (targetPage) => {
+      for (let tries = 0; tries < 6; tries++) if (!(await canvasMoves(targetPage))) return true;
+      return false;
+    };
     await page.locator('#rotate').click();
     await page.locator('#prev').click();
     await shown(id);
@@ -622,14 +628,14 @@ try {
       await rpage.locator('#next').click();
       await rpage.waitForFunction((n) => document.body.dataset.ready === n, next, { timeout: TIMEOUT });
       check('reduced motion: Next clears Auto-rotate pressed state and stops rotation',
-        (await rotate.getAttribute('aria-pressed')) === 'false' && !(await canvasMoves(rpage)));
+        (await rotate.getAttribute('aria-pressed')) === 'false' && await canvasStops(rpage));
       await rotate.click();
       check('reduced motion: one click on Auto-rotate starts rotation and presses the button',
         (await rotate.getAttribute('aria-pressed')) === 'true' && await canvasMoves(rpage));
       await rpage.locator('#prev').click();
       await rpage.waitForFunction((n) => document.body.dataset.ready === n, id, { timeout: TIMEOUT });
       check('reduced motion: Previous clears Auto-rotate pressed state and stops rotation',
-        (await rotate.getAttribute('aria-pressed')) === 'false' && !(await canvasMoves(rpage)));
+        (await rotate.getAttribute('aria-pressed')) === 'false' && await canvasStops(rpage));
     } finally {
       await reduced.close();
     }
