@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Demo: the viewer stops drawing while the canvas is off screen or the clip is paused and nothing moves, and draws again when the camera, a slider, the lighting or the face changes ([#91](https://github.com/ch-bas/rocketbox-threejs/issues/91)).
+
 ## [0.2.1] - 2026-12-21
 
 Fixes to the library, the demo and the examples, nearly all from outside contributors: `setMorph` refuses a weight that is not a number, importing the package no longer compiles the meshopt decoder, the demo recovers from a failed load and a lost WebGL context, and the demo and the avatar table example are easier to use with the keyboard and a screen reader.
