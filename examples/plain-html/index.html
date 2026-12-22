@@ -105,7 +105,7 @@
       try {
         gltf = await loader.loadAsync(joinAssetUrl(AVATAR_BASE, `${AVATAR}.${LEVEL}.glb`));
       } catch (error) {
-        status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}`;
+        status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}. Add ?base=https://ch-bas.github.io/rocketbox-threejs/ to the page URL, or run node examples/fetch-avatars.mjs plain-html.`;
         throw error;
       }
       scene.add(gltf.scene);

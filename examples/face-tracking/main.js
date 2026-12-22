@@ -92,7 +92,7 @@ addEventListener('resize', () => {
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const gltf = await loader.loadAsync(joinAssetUrl(AVATAR_BASE, `${AVATAR}.mid.glb`)).catch((error) => {
-  status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}`;
+  status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}. Add ?base=https://ch-bas.github.io/rocketbox-threejs/ to the page URL, or run node examples/fetch-avatars.mjs face-tracking.`;
   throw error;
 });
 scene.add(gltf.scene);

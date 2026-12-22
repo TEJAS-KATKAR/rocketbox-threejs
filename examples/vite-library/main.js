@@ -106,7 +106,7 @@ async function mount() {
     clipSet = await loadClipSet(clipUrl);
   } catch (clipError) {
     const clipName = new URL(clipUrl, location.href).pathname.split('/').pop() || clipUrl;
-    clipNote = `. Could not load clip file ${clipName}: ${clipError.message ?? clipError}`;
+    clipNote = `. Could not load clip file ${clipName}: ${clipError.message ?? clipError}. Add ?base=https://ch-bas.github.io/rocketbox-threejs/ to the page URL.`;
     console.error(clipError);
   }
   if (disposed) return unmount();
@@ -207,6 +207,6 @@ import.meta.hot?.dispose(unmount);
 
 renderer.setAnimationLoop(frame);
 mount().catch((error) => {
-  status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}`;
+  status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}. Add ?base=https://ch-bas.github.io/rocketbox-threejs/ to the page URL, or run node examples/fetch-avatars.mjs vite-library.`;
   console.error(error);
 });

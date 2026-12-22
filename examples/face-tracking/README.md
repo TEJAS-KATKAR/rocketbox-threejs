@@ -22,12 +22,14 @@ face-tracking/
   avatars/Male_Adult_01.mid.glb
 ```
 
+From this folder, fetch the avatar from the project site and serve the page:
+
 ```bash
-mkdir -p avatars && cp ../../out/Male_Adult_01.mid.glb avatars/
+node ../fetch-avatars.mjs face-tracking
 npx serve .        # any static server; the camera needs localhost or https
 ```
 
-Download `.glb` files from the project's [GitHub releases](https://github.com/ch-bas/rocketbox-threejs/releases), or add `?base=<url>` to load them from another origin (cross-origin requests need `Access-Control-Allow-Origin: *`). You can also add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL.
+Or skip the download and add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL. Other `?base=<url>` values load the files from another origin (cross-origin requests need `Access-Control-Allow-Origin: *`).
 
 ## Check it
 
