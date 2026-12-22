@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Demo: stepping quickly with Previous/Next, the arrow keys or Back no longer downloads every avatar passed. The heading, address and Previous/Next move at once, the download starts after stepping settles (150 ms, longer in a burst), a superseded download is cancelled, and a held arrow key steps once.
+
 ## [0.2.1] - 2026-12-21
 
 Fixes to the library, the demo and the examples, nearly all from outside contributors: `setMorph` refuses a weight that is not a number, importing the package no longer compiles the meshopt decoder, the demo recovers from a failed load and a lost WebGL context, and the demo and the avatar table example are easier to use with the keyboard and a screen reader.

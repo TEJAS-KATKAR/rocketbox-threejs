@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { picture } from './picture.js';
-import { COPY_FALLBACK_RESET_MS, COPY_RESET_MS, TALK_SEQUENCE, animParams, copyFallbackHint, faceWeights, fmtCount, groupMorphs, loadingFraction, lodNote, lodSummary, morphLabel, snippet, threeSnippet } from './avatars.js';
+import { COPY_FALLBACK_RESET_MS, COPY_RESET_MS, STEP_BURST_DELAY_MS, STEP_LOAD_DELAY_MS, TALK_SEQUENCE, createLatestScheduler, animParams, copyFallbackHint, faceWeights, fmtCount, groupMorphs, loadingFraction, lodNote, lodSummary, morphLabel, snippet, threeSnippet } from './avatars.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -141,8 +141,10 @@ export function createViewer({ avatars, navigate, viewerHref }) {
 
   let current = null; // { avatar, record, lod }
   let refreshSnippet = () => {}; // rewrites the code box for the avatar shown
-  let shown = null; // { record, lod } last asked for
   let loadToken = 0;
+  const scheduleLoad = createLatestScheduler(STEP_LOAD_DELAY_MS);
+  let loadAbort = null; // cancels the avatar download in progress
+  let lastStepAt = -Infinity; // when the last avatar was asked for
   let morphNames = [];
   const weights = faceWeights(firstParams); // face slider values, kept across avatars
   let talking = false;
@@ -598,6 +600,8 @@ export function createViewer({ avatars, navigate, viewerHref }) {
     $('picture').disabled = true;
     $('anim-error').hidden = true;
     const token = ++loadToken;
+    const controller = new AbortController();
+    loadAbort = controller;
     loadParams = params;
     document.body.dataset.ready = '';
     $('error').hidden = true;
@@ -611,14 +615,14 @@ export function createViewer({ avatars, navigate, viewerHref }) {
         {
           castShadow: true,
           receiveShadow: true,
+          signal: controller.signal,
           onProgress: (e) => {
             if (token === loadToken) setLoading(loadingFraction(e, size));
           },
         },
       );
     } catch (err) {
-      if (token !== loadToken) return;
-      shown = null; // so asking again retries
+      if (token !== loadToken || controller.signal.aborted) return;
       setLoading(null);
       clearAvatar();
       $('stats').replaceChildren();
@@ -638,7 +642,7 @@ export function createViewer({ avatars, navigate, viewerHref }) {
       document.body.dataset.ready = 'error';
       throw err;
     }
-    if (token !== loadToken) {
+    if (token !== loadToken || controller.signal.aborted) {
       // A newer load started while this one ran: free it at once.
       avatar.dispose();
       return;
@@ -658,7 +662,7 @@ export function createViewer({ avatars, navigate, viewerHref }) {
     } catch (err) {
       console.error('animations:', err);
     }
-    if (token !== loadToken) {
+    if (token !== loadToken || controller.signal.aborted) {
       clips?.animator.dispose();
       avatar.dispose();
       return;
@@ -859,6 +863,8 @@ export function createViewer({ avatars, navigate, viewerHref }) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
+      // A held arrow steps once; the repeats would queue downloads.
+      if (e.repeat) return;
       navigate($(e.key === 'ArrowLeft' ? 'prev' : 'next').getAttribute('href'));
     }
   });
@@ -882,11 +888,34 @@ export function createViewer({ avatars, navigate, viewerHref }) {
       renderer.setAnimationLoop(tick);
       if (!params.has('shot') && reducedMotion.matches) setAutoRotate(false);
       buildHeader(record, lod);
-      if (shown && shown.record === record && shown.lod === lod && current) return;
-      shown = { record, lod };
-      await load(record, lod);
+      if (current && current.record === record && current.lod === lod) {
+        // Stepped back to the avatar already on screen: drop the pending
+        // or running load for the one stepped away from.
+        scheduleLoad.cancel();
+        loadAbort?.abort();
+        setLoading(null);
+        $('error').hidden = true;
+        $('picture').disabled = interrupted;
+        document.body.dataset.ready = record.id;
+        return;
+      }
+      // The heading, address and Previous/Next already moved; the download
+      // waits for stepping to settle, and a download already running for a
+      // superseded avatar stops now instead of running to the end.
+      loadAbort?.abort();
+      $('picture').disabled = true;
+      document.body.dataset.ready = '';
+      $('error').hidden = true;
+      setLoading(0);
+      const now = performance.now();
+      const waitMs = now - lastStepAt < 1000 ? STEP_BURST_DELAY_MS : STEP_LOAD_DELAY_MS;
+      lastStepAt = now;
+      await scheduleLoad.schedule(() => load(record, lod), waitMs);
     },
     hide() {
+      scheduleLoad.cancel();
+      loadAbort?.abort();
+      setLoading(null);
       dialog.close();
       renderer.setAnimationLoop(null);
       if (talking) setTalking(false);
