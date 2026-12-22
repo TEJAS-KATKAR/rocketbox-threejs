@@ -43,6 +43,14 @@ if (!base) {
 }
 const origin = new URL(base).origin;
 
+// The test serves its own counter stub, so drop the SRI attribute from the
+// page it serves; site-shell.test.mjs checks the real tag and hash.
+async function withoutSri(route) {
+  const response = await route.fetch();
+  const body = (await response.text()).replace(/ integrity="[^"]*"/g, '');
+  await route.fulfill({ response, body });
+}
+
 const browser = await chromium.launch({
   headless: true,
   args: browserArgs(),
@@ -145,6 +153,7 @@ try {
     (url) => url.origin !== origin,
     (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
   );
+  await context.route((url) => url.origin === origin && url.pathname === new URL(base).pathname, withoutSri);
   const page = await context.newPage();
   page.on('console', (m) => {
     if (m.type() === 'error') fail(`console error: ${m.text()}`);
@@ -171,13 +180,17 @@ try {
   const direct = await browser.newContext();
   try {
     await direct.route((url) => url.origin !== origin, (route) => route.fulfill({ body: '' }));
+    await direct.route((url) => url.origin === origin && url.pathname === new URL(base).pathname, withoutSri);
     // Capture visits locally. Simulate the automatic page view unless the
     // app defers it until the avatar and its level have been resolved.
-    await direct.route('https://gc.zgo.at/count.js', (route) => route.fulfill({
+    await direct.route('https://gc.zgo.at/count.v5.js', (route) => route.fulfill({
       contentType: 'application/javascript',
       body: `
         window.visits = [];
-        window.goatcounter.count = (visit) => window.visits.push(visit);
+        window.goatcounter.count = (visit) => {
+          if (localStorage.getItem('skipgc') === 't') return;
+          window.visits.push(visit);
+        };
         if (!window.goatcounter.no_onload) window.goatcounter.count({});
       `,
     }));
@@ -198,6 +211,17 @@ try {
       const title = `${id.replace(/_/g, ' ')} (mid) · rocketbox-threejs`;
       check('a direct link counts the resolved avatar once', visits.length === 1 &&
         visits[0].path === path && visits[0].title === title, JSON.stringify(visits));
+      const toggle = page.locator('#count-toggle');
+      check('the footer names the counting and offers the switch',
+        /Visits are counted without cookies/.test(await page.locator('.site-footer').innerText()) &&
+        await toggle.isVisible() && !(await toggle.isChecked()));
+      await toggle.check();
+      check('the switch sets skipgc', await page.evaluate(() => localStorage.getItem('skipgc')) === 't');
+      const counted = await page.evaluate(() => window.visits.length);
+      await page.evaluate(() => window.goatcounter.count({ path: 'after-switch' }));
+      check('with the switch on, the counter sends nothing', await page.evaluate(() => window.visits.length) === counted);
+      await toggle.uncheck();
+      check('the switch clears skipgc', await page.evaluate(() => localStorage.getItem('skipgc')) === null);
       const picture = page.locator('#picture');
       await page.setViewportSize({ width: 360, height: 740 });
       check('Save picture is hidden on phones while loading', await picture.isDisabled() && await picture.isHidden());

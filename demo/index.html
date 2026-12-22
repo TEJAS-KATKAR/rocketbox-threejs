@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XalfqIwOpBvxR0WoUkuVEEYcbB9oveHMLFRvoxIeh2s=' 'wasm-unsafe-eval' https://gc.zgo.at; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: https://rocketbox-three.goatcounter.com; object-src 'none'; base-uri 'self'" />
     <meta name="description" content="The Microsoft Rocketbox avatars as optimised glTF for three.js: browse, inspect and drive their face shapes." />
     <title>rocketbox-threejs: Rocketbox avatars for three.js</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -38,8 +39,25 @@
         no_onload: new URLSearchParams(location.search).has('avatar'),
         path: (p) => (location.hash.toLowerCase() === '#examples' ? 'examples' : p),
       };
+      addEventListener('DOMContentLoaded', () => {
+        const toggle = document.getElementById('count-toggle');
+        if (!toggle) return;
+        try {
+          toggle.checked = localStorage.getItem('skipgc') === 't';
+        } catch {
+          // Storage can be unavailable; the switch then lasts for this page only.
+        }
+        toggle.addEventListener('change', () => {
+          try {
+            if (toggle.checked) localStorage.setItem('skipgc', 't');
+            else localStorage.removeItem('skipgc');
+          } catch {
+            // Same as above.
+          }
+        });
+      });
     </script>
-    <script data-goatcounter="https://rocketbox-three.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+    <script data-goatcounter="https://rocketbox-three.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -316,6 +334,10 @@
         © 2020 Microsoft, <a href="./LICENSE-ROCKETBOX.md">MIT</a> · Converter and demo: MIT ·
         Not affiliated with Microsoft · <a href="./CREDITS.md">Credits</a> ·
         Made for the <a href="https://ch-bas.github.io/threejs-sims-house-builder/" data-goatcounter-click="house-builder">Three.js House Builder</a>
+      </p>
+      <p class="privacy">
+        Visits are counted without cookies · <a href="https://github.com/ch-bas/rocketbox-threejs/blob/main/README.md#privacy">Details</a> ·
+        <label class="count-toggle"><input type="checkbox" id="count-toggle" /> Don't count me</label>
       </p>
     </footer>
     <script type="module" src="./main.js"></script>
