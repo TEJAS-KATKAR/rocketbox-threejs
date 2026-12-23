@@ -274,10 +274,13 @@ Starting a clip over crossfades as well: with `restart`, or when a play-once cli
 | [`PlayOptions`](#playoptions) | Default | |
 |---|---|---|
 | `fade` | the animator's `fade` | Crossfade time in seconds; `0` cuts. |
-| `loop` | the clip's own `loop` (`true` when the clip carries none) | `false` plays once and holds the last frame. |
+| `loop` | `false` with `then`, otherwise the clip's own `loop` (`true` when the clip carries none) | `false` plays once and holds the last frame unless a follow-up clip is given. |
+| `then` | none | Play this `AnimationClip` next. An explicit `loop: true` keeps the first clip looping. |
 | `inPlace` | the animator's `inPlace` | Hold the root's horizontal travel. |
 | `timeScale` | `1` | Playback speed. |
 | `restart` | `false` | Start from the first frame when this clip is already playing, crossfading from the pose it is in; otherwise playing it again changes nothing, `loop` and `timeScale` included. |
+
+For example, `animator.play(wave, { then: idle })` plays the wave once and returns to idle. The next clip starts when `update` finishes stepping the mixer, with the animator's default fade and the next clip's own loop setting. Stopping, restarting or switching clips cancels the pending transition. Playing the same running clip again without `restart` leaves the transition alone.
 
 ### `bind(clip, inPlace?)`
 
@@ -337,6 +340,15 @@ releaseIdle(): number;
 ```
 
 Releases every clip that holds no part of the pose now (see `release`) and returns how many. Call it now and then on avatars that go through many clips, for example after each crossfade has ended.
+
+### `pause()` and `resume()`
+
+```ts
+pause(): void;
+resume(): void;
+```
+
+`pause()` holds the current frame and any crossfade. Keep calling `update(delta)` each frame. While paused it ignores the elapsed time. `resume()` continues from the same frame. Both leave `mixer.timeScale` unchanged.
 
 ### `stop(fade?)`
 
