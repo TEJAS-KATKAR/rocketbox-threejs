@@ -149,6 +149,18 @@ The first command runs on every push and pull request (`.github/workflows/docs.y
 What `README.md` has and a translation lacks (a new section, code block, image or link) is only a warning, printed as `README.de.md:248: warning: behind README.md: missing link to docs/api.md#bounds-and-culling, README.md:248` and listed in the job summary. So a pull request may change `README.md` alone: translate what you can, and leave the rest to a later pull request. `--strict` makes the warnings fail; it is run before a release (see Releasing).
 
 External links are checked every Monday (`.github/workflows/external-links.yml`), not on pull requests. A failure opens the issue "External links check failed" or updates it; the first run that passes closes it. A site that only refuses automated requests goes into `externalSkip` in `scripts/check-docs.config.json`, with the reason. A link to this repository's compare, release, tree or blob page for the tag of the version in `package.json` is skipped while that tag does not exist ("skipped: not tagged yet"), and checked once the release is cut.
+
+### The code in the docs
+
+```bash
+node scripts/check-snippets.mjs             # the TypeScript in the README, docs/api.md and the wiki
+node --test scripts/check-snippets.test.mjs # the check's own tests
+```
+
+This one needs the root install. It type-checks each `ts` block, and each `js` block that imports from `rocketbox-threejs`, against `src/lib/` and three's types, and prints each error as `file:line: what is wrong`. CI runs it on every push and pull request.
+
+An example may use every export of the library, and names such as `scene`, `camera`, `renderer` and `avatar`, without an import; the full list is `GLOBALS` in the script. For a block that is not meant to compile, say why on the line above it: `<!-- snippet: skip: the reason -->`.
+
 ## The demo checks (`demo/`)
 
 The demo has headless browser checks (Playwright). Run as below they use the converted avatars in `out/` (`npm run build`); CI runs them in Chromium on the fixture avatars instead (see [Browser checks without `out/`](#browser-checks-without-out)).
