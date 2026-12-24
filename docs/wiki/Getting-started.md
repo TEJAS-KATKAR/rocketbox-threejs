@@ -70,13 +70,14 @@ scene.add(avatar.scene);
 - The first argument is either an `AvatarRef` (`{ id, lod?, baseUrl? }`) or a plain URL. `lod` is `'high'`, `'mid'`, `'low'` or `'full'`, and defaults to `'mid'`: `loadAvatar({ id: 'Female_Adult_01', lod: 'full', baseUrl: '/avatars' })` loads `/avatars/Female_Adult_01.full.glb`.
 - `avatarUrl(ref)` gives you the URL without loading: `avatarUrl({ id: 'Male_Adult_01' })` is `'Male_Adult_01.mid.glb'`.
 - Options: `castShadow` and `receiveShadow` (set on every mesh), `onProgress` (passed to `GLTFLoader.loadAsync`) and `loader`.
-- To use your own `GLTFLoader` (with a `LoadingManager`, say), pass it as `{ loader }`; if it has no meshopt decoder, `loadAvatar` sets `MeshoptDecoder` on it for you (this changes your loader; a decoder you set yourself is kept):
+- To use your own `GLTFLoader` (with a `LoadingManager`, say), set the meshopt decoder on it first, because every converted file uses `EXT_meshopt_compression`:
 
 ```ts
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadAvatar } from 'rocketbox-threejs';
 
-const loader = new GLTFLoader(manager);
+const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
 const avatar = await loadAvatar({ id: 'Male_Adult_01' }, { loader });
 ```
 
@@ -105,7 +106,7 @@ avatar.resetMorphs(); // all back to 0
 The avatar files carry no clips (`avatar.animations` is empty). The 25 shared clips come in two separate files, one per skeleton: `rocketbox-anims-female.glb` and `rocketbox-anims-male.glb`, in the release's `rocketbox-threejs-animations.zip`. Serve them from your app, for example from `/animations/`. `AvatarAnimator` plays them with crossfades.
 
 ```ts
-import { Timer } from 'three'; // r179 or later, see below
+import { Timer } from 'three';
 import { AvatarAnimator, clipSetUrl, clipSkeletonFor, loadClipSet } from 'rocketbox-threejs';
 
 // the set made on this avatar's skeleton; children match neither: choose by gender
@@ -128,9 +129,9 @@ renderer.setAnimationLoop((time) => {
 });
 ```
 
-`Timer` replaces `Clock`, which three.js deprecates since r183 (it logs a warning). It is part of `three` since r179: on r160 to r178, import it from `three/addons/misc/Timer.js` instead, and before r174 also leave out `timer.connect(document)`, which that version does by itself. `AvatarAnimator` also plays any other `AnimationClip` whose tracks use the Biped bone names (`Bip01 Pelvis` or `Bip01_Pelvis`, …). See [[Rig and animation]] for the clip list, why `clipFor` scales the hips, and which avatars use which set.
+`Timer` replaces `Clock`, which three.js r187 deprecates (it logs a warning). `AvatarAnimator` also plays any other `AnimationClip` whose tracks use the Biped bone names (`Bip01 Pelvis` or `Bip01_Pelvis`, …). See [[Rig and animation]] for the clip list, why `clipFor` scales the hips, and which avatars use which set.
 
-`play` options: `fade` (seconds, `0` cuts), `loop` (default: the clip's own flag, so `wave` plays once and `idle` loops; `false` plays once and holds the last frame), `inPlace`, `timeScale` and `restart`. `animator.stop(fade?)` fades the current clip out; `animator.current` is the action playing now.
+`play` options: `fade` (seconds, `0` cuts), `loop` (default `true`; `false` plays once and holds the last frame), `inPlace`, `timeScale` and `restart`. `animator.stop(fade?)` fades the current clip out; `animator.current` is the action playing now.
 
 ## 6. Switch levels of detail
 
@@ -201,4 +202,4 @@ Things to know:
 
 - The [examples](https://github.com/ch-bas/rocketbox-threejs/tree/main/examples) to copy from: a single HTML file with no build step, the loader with Vite (a crowd of 20 with two levels), React Three Fiber, and MediaPipe face tracking.
 - [[Materials and rendering tips]] before you ship.
-- The [demo](https://github.com/ch-bas/rocketbox-threejs/tree/main/demo) (`npm run demo`) shows the loader in a gallery and a viewer.
+- The [live demo](https://ch-bas.github.io/rocketbox-threejs/) shows the loader in a gallery and a viewer; the [demo source](https://github.com/ch-bas/rocketbox-threejs/tree/main/demo) runs locally with `npm run demo`.
