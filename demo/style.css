@@ -282,6 +282,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 
 .row-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .row-controls .btn { flex: 1 1 auto; }
+#share-url { width: 100%; min-width: 0; font: inherit; padding: 8px; }
 .inline-select { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; font-size: 13px; font-weight: 600; color: var(--muted); }
 .inline-select select { flex: 1; color: var(--text); font-weight: 400; }
 

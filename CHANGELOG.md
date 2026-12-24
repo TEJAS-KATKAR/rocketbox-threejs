@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On short screens the viewer leaves room below the canvas to scroll to the controls ([#35](https://github.com/ch-bas/rocketbox-threejs/issues/35)).
 - Demo: stepping quickly with Previous/Next, the arrow keys or Back no longer downloads every avatar passed. The heading, address and Previous/Next move at once, the download starts after stepping settles (150 ms, longer in a burst), a superseded download is cancelled, and a held arrow key steps once.
 - Demo: the viewer stops drawing while the canvas is off screen or the clip is paused and nothing moves, and draws again when the camera, a slider, the lighting or the face changes ([#91](https://github.com/ch-bas/rocketbox-threejs/issues/91)).
+### Added
+
+- Copy a viewer link with the avatar, level, animation, paused time, lighting and face sliders ([#44](https://github.com/ch-bas/rocketbox-threejs/issues/44)).
 
 ## [0.2.1] - 2026-12-21
 
