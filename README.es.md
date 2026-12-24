@@ -266,6 +266,8 @@ if (walk) {
 
 `direction` es un `Vector3` unitario sobre el suelo; los avatares miran hacia +Z. `clipSkeletonFor` devuelve `'female'`, `'male'` o `null`. Cuatro mujeres están construidas sobre el esqueleto masculino, y la función encuentra el conjunto correcto para ellas. Los archivos de clips necesitan el decodificador meshopt: `loadClipSet` crea un `GLTFLoader` con él, o acepta el tuyo como `{ loader }`. Las llamadas con la misma URL y el mismo cargador comparten un conjunto; trata sus clips como de solo lectura. Usa [`clearClipSetCache`](docs/api.md#clearclipsetcacheurl-options) para liberar una entrada en caché.
 
+Para saludar una vez con la mano y volver al reposo, pasa ambos clips a `animator.play(wave, { then: idle })`. Llama a `animator.pause()` para mantener la pose, incluso durante un fundido cruzado, y a `animator.resume()` para continuar.
+
 `AvatarAnimator` también reproduce cualquier otro `AnimationClip` cuyas pistas usen los nombres de huesos de Biped (`Bip01 Pelvis` o `Bip01_Pelvis`, …). `Timer` sustituye a `Clock`, que three.js r183 marca como obsoleto (muestra una advertencia). `Timer` forma parte de `three` desde r179: de r160 a r178, impórtalo en su lugar desde `three/addons/misc/Timer.js`, y antes de r174 omite también `timer.connect(document)`, que esa versión hace por sí sola.
 
 El animador también mantiene la esfera envolvente de cada malla alrededor del cuerpo mientras un clip lo mueve, de modo que un avatar que se aleja de donde empezó se sigue dibujando y se puede seleccionar allí; `bounds: false` lo desactiva ([cómo](docs/api.md#bounds-and-culling)).

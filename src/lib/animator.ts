@@ -79,7 +79,11 @@ export interface PlayOptions {
    * to the clip's own `loop` (see `clipInfo`), or true when the clip carries none.
    */
   loop?: boolean;
-  /** Play this clip after one run instead of holding the last frame. An explicit loop: true takes precedence. */
+  /**
+   * Play this clip after one run instead of holding the last frame. It plays
+   * with this call's `inPlace`, the animator's `fade` and its own loop
+   * setting. An explicit loop: true takes precedence.
+   */
   then?: AnimationClip;
   /** Hold the root bone's horizontal travel. Defaults to the animator's `inPlace`. */
   inPlace?: boolean;
@@ -200,8 +204,8 @@ export class AvatarAnimator {
   /** Weight ramps run by `update`: crossfades and fade-outs. */
   private readonly ramps = new Map<AnimationAction, Ramp>();
   private active: AnimationAction | null = null;
-  private paused = false;
-  private followUp: { clip: AnimationClip; finished: boolean } | null = null;
+  private held = false;
+  private followUp: { clip: AnimationClip; inPlace: boolean; finished: boolean } | null = null;
   private readonly onFinished = ({ action }: { action: AnimationAction }) => {
     if (action === this.active && this.followUp) this.followUp.finished = true;
   };
@@ -260,6 +264,11 @@ export class AvatarAnimator {
   /** The action playing now (or fading in), if any. */
   get current(): AnimationAction | null {
     return this.active;
+  }
+
+  /** True between `pause()` and `resume()`: `update` then holds the pose. */
+  get paused(): boolean {
+    return this.held;
   }
 
   /**
@@ -345,7 +354,8 @@ export class AvatarAnimator {
   play(clip: AnimationClip, options: PlayOptions = {}): AnimationAction {
     if (options.then !== undefined) assertClip(options.then);
     const fade = Math.max(0, options.fade ?? this.options.fade);
-    const report = this.bindReport(clip, options.inPlace ?? this.options.inPlace);
+    const inPlace = options.inPlace ?? this.options.inPlace;
+    const report = this.bindReport(clip, inPlace);
     if (report.unmatched && this.options.warnUnmatched) warnUnmatched(clip, report, this.nodes);
     const bound = report.clip;
     const action = this.actionFor(bound, fade > 0, options.restart === true);
@@ -353,7 +363,7 @@ export class AvatarAnimator {
     if (previous === action && action.isRunning() && !options.restart) return action;
 
     const loop = options.loop ?? (options.then ? false : (clipInfo(clip)?.loop ?? true));
-    this.setFollowUp(loop ? undefined : options.then);
+    this.setFollowUp(loop ? undefined : options.then, inPlace);
     action.setLoop(loop ? LoopRepeat : LoopOnce, Infinity);
     action.clampWhenFinished = !loop;
     action.timeScale = options.timeScale ?? 1;
@@ -387,9 +397,9 @@ export class AvatarAnimator {
     return action;
   }
 
-  private setFollowUp(clip?: AnimationClip): void {
+  private setFollowUp(clip?: AnimationClip, inPlace = false): void {
     if (this.followUp) this.mixer.removeEventListener('finished', this.onFinished);
-    this.followUp = clip ? { clip, finished: false } : null;
+    this.followUp = clip ? { clip, inPlace, finished: false } : null;
     if (clip) this.mixer.addEventListener('finished', this.onFinished);
   }
 
@@ -405,12 +415,12 @@ export class AvatarAnimator {
 
   /** Hold playback and fades without changing the mixer's speed. */
   pause(): void {
-    this.paused = true;
+    this.held = true;
   }
 
   /** Continue from the frame held by pause(). */
   resume(): void {
-    this.paused = false;
+    this.held = false;
   }
 
   /**
@@ -422,7 +432,7 @@ export class AvatarAnimator {
    * playback still fades toward the target weight.
    */
   update(delta: number): void {
-    if (this.paused) return;
+    if (this.held) return;
     for (const action of this.superseded) {
       const next = action.time + delta * action.getEffectiveTimeScale() * this.mixer.timeScale;
       if (next >= action.getClip().duration || next < 0) action.paused = true;
@@ -440,7 +450,7 @@ export class AvatarAnimator {
     // The mixer dispatches finished while stepping its actions. Switch only
     // after that step, then pose the first frame now, even for a cut.
     if (this.followUp?.finished) {
-      this.play(this.followUp.clip);
+      this.play(this.followUp.clip, { inPlace: this.followUp.inPlace });
       this.mixer.update(0);
     }
     this.bounds?.update();
@@ -453,6 +463,7 @@ export class AvatarAnimator {
    */
   dispose(): void {
     this.setFollowUp();
+    this.held = false;
     this.bounds?.dispose();
     this.ramps.clear();
     this.mixer.stopAllAction();

@@ -260,6 +260,7 @@ Quaternion tracks set a bone's rotation outright; they are not added to the rest
 | `mixer` | `AnimationMixer` | The mixer, on `root`. |
 | `root` | `Object3D` | `avatar.scene`, or the object given. |
 | `current` | `AnimationAction \| null` (getter) | The action playing (or fading in) now. |
+| `paused` | `boolean` (getter) | `true` between [`pause()`](#pause-and-resume) and `resume()`. |
 
 ### `play(clip, options?)`
 
@@ -275,12 +276,12 @@ Starting a clip over crossfades as well: with `restart`, or when a play-once cli
 |---|---|---|
 | `fade` | the animator's `fade` | Crossfade time in seconds; `0` cuts. |
 | `loop` | `false` with `then`, otherwise the clip's own `loop` (`true` when the clip carries none) | `false` plays once and holds the last frame unless a follow-up clip is given. |
-| `then` | none | Play this `AnimationClip` next. An explicit `loop: true` keeps the first clip looping. |
+| `then` | none | Play this `AnimationClip` next. An explicit `loop: true` keeps the first clip looping. When the first clip is already running, the call changes nothing, `then` included (as with `loop` and `timeScale`), unless `restart` is `true`. |
 | `inPlace` | the animator's `inPlace` | Hold the root's horizontal travel. |
 | `timeScale` | `1` | Playback speed. |
 | `restart` | `false` | Start from the first frame when this clip is already playing, crossfading from the pose it is in; otherwise playing it again changes nothing, `loop` and `timeScale` included. |
 
-For example, `animator.play(wave, { then: idle })` plays the wave once and returns to idle. The next clip starts when `update` finishes stepping the mixer, with the animator's default fade and the next clip's own loop setting. Stopping, restarting or switching clips cancels the pending transition. Playing the same running clip again without `restart` leaves the transition alone.
+For example, `animator.play(wave, { then: idle })` plays the wave once and returns to idle. The next clip starts when `update` finishes stepping the mixer. It takes the first clip's `inPlace`, so `play(start, { inPlace: true, then: walk })` keeps the walk in place too. The first clip's `fade` is not carried over, because it describes the way into the first clip: the next clip fades in over the animator's default `fade`, at speed 1 and with its own loop setting. Given anything but a clip, `then` throws as `play` does for a bad clip. Stopping, restarting or switching clips cancels the pending transition. Playing the same running clip again without `restart` leaves the transition alone.
 
 ### `bind(clip, inPlace?)`
 
@@ -348,7 +349,7 @@ pause(): void;
 resume(): void;
 ```
 
-`pause()` holds the current frame and any crossfade. Keep calling `update(delta)` each frame. While paused it ignores the elapsed time. `resume()` continues from the same frame. Both leave `mixer.timeScale` unchanged.
+`pause()` holds the current frame and any crossfade. Keep calling `update(delta)` each frame. While paused it ignores the elapsed time. `resume()` continues from the same frame. Both leave `mixer.timeScale` unchanged. The `paused` getter tells which state the animator is in. A `play` made while paused takes effect (`current` changes), but the pose on screen stays as it is until `resume()`. `dispose()` clears the paused state.
 
 ### `stop(fade?)`
 
@@ -1093,6 +1094,7 @@ What [`bindReport`](#bindreportclip-inplace) returns.
 interface PlayOptions {
   fade?: number;
   loop?: boolean;
+  then?: AnimationClip;
   inPlace?: boolean;
   timeScale?: number;
   restart?: boolean;

@@ -266,6 +266,8 @@ if (walk) {
 
 `direction` adalah `Vector3` satuan di bidang tanah; avatar menghadap +Z. `clipSkeletonFor` mengembalikan `'female'`, `'male'`, atau `null`. Empat avatar wanita dibangun di atas kerangka pria, dan fungsi ini menemukan set yang tepat untuk mereka. Berkas klip memerlukan decoder meshopt: `loadClipSet` membuat `GLTFLoader` dengan decoder tersebut, atau menerima milik Anda sendiri sebagai `{ loader }`. Panggilan dengan URL dan loader yang sama berbagi satu set; perlakukan klipnya sebagai hanya-baca. Gunakan [`clearClipSetCache`](docs/api.md#clearclipsetcacheurl-options) untuk melepas entri yang tersimpan di cache.
 
+Untuk melambai sekali lalu kembali ke pose diam, berikan kedua klip ke `animator.play(wave, { then: idle })`. Panggil `animator.pause()` untuk menahan pose, bahkan di tengah crossfade, dan `animator.resume()` untuk melanjutkan.
+
 `AvatarAnimator` juga dapat memutar `AnimationClip` lain yang track-nya menggunakan nama tulang Biped (`Bip01 Pelvis` atau `Bip01_Pelvis`, …). `Timer` menggantikan `Clock`, yang dinyatakan usang di three.js r183 (dan memunculkan peringatan). `Timer` menjadi bagian dari `three` sejak r179: pada r160 sampai r178, impor dari `three/addons/misc/Timer.js`, dan sebelum r174 hapus juga `timer.connect(document)`, karena versi itu melakukannya sendiri.
 
 Animator juga menjaga bounding sphere setiap mesh tetap di sekitar tubuh selama klip menggerakkannya, sehingga avatar yang berjalan menjauh dari titik awalnya tetap digambar dan dapat dipilih di sana; `bounds: false` menonaktifkannya ([caranya](docs/api.md#bounds-and-culling)).

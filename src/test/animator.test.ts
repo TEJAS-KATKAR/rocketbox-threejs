@@ -170,6 +170,73 @@ describe('AvatarAnimator.play', () => {
     expect(animator.current?.time).toBeCloseTo(0.2);
   });
 
+  it('plays the follow-up in place when the first clip was', async () => {
+    const avatar = await loadFixture();
+    const animator = new AvatarAnimator(avatar, { fade: 0 });
+    const next = walkClip();
+    animator.play(walkClip(), { inPlace: true, then: next });
+    animator.update(1);
+    expect(animator.current?.getClip()).toBe(animator.bind(next, true));
+    animator.update(0.5);
+    // held where the walk starts, bob kept
+    expect(avatar.getBone('Bip01')?.position.toArray()).toEqual([0, 0, expect.closeTo(1.1)]);
+  });
+
+  it('never keeps more than one finished listener on the mixer', async () => {
+    const animator = new AvatarAnimator(await loadFixture(), { fade: 0 });
+    const mixer = animator.mixer;
+    const add = vi.spyOn(mixer, 'addEventListener');
+    const remove = vi.spyOn(mixer, 'removeEventListener');
+    const listeners = () => {
+      const count = (spy: typeof add | typeof remove) => spy.mock.calls.filter(([type]) => type === 'finished').length;
+      return count(add) - count(remove);
+    };
+    const walk = walkClip();
+    const idle = idleClip();
+    for (let i = 0; i < 5; i++) {
+      animator.play(walk, { then: idle, restart: true });
+      expect(listeners()).toBe(1);
+    }
+    animator.update(1); // the follow-up starts
+    expect(animator.current?.getClip()).toBe(animator.bind(idle));
+    expect(listeners()).toBe(0);
+    animator.play(walk, { then: idle });
+    animator.play(idle); // superseded
+    expect(listeners()).toBe(0);
+    animator.play(walk, { then: idle });
+    animator.stop();
+    expect(listeners()).toBe(0);
+    animator.play(walk, { then: idle });
+    expect(listeners()).toBe(1);
+    animator.dispose();
+    expect(listeners()).toBe(0);
+    expect(mixer.hasEventListener('finished', add.mock.calls[0]![1])).toBe(false);
+  });
+
+  it('throws for a follow-up that is not a clip, before anything changes', async () => {
+    const animator = new AvatarAnimator(await loadFixture());
+    const bad = (then: unknown) => () => animator.play(walkClip(), { then: then as AnimationClip });
+    expect(bad('idle')).toThrow(/expected an AnimationClip, got the string "idle"/);
+    expect(bad(null)).toThrow(/expected an AnimationClip, got null/);
+    expect(() => animator.play(null as unknown as AnimationClip)).toThrow(/expected an AnimationClip, got null/);
+    expect(animator.current).toBeNull();
+  });
+
+  it('reports paused and clears it on dispose', async () => {
+    const animator = new AvatarAnimator(await loadFixture(), { fade: 0 });
+    expect(animator.paused).toBe(false);
+    animator.pause();
+    expect(animator.paused).toBe(true);
+    animator.resume();
+    expect(animator.paused).toBe(false);
+    animator.pause();
+    animator.dispose();
+    expect(animator.paused).toBe(false);
+    const walk = animator.play(walkClip());
+    animator.update(0.5);
+    expect(walk.time).toBeCloseTo(0.5);
+  });
+
   it('pauses a follow-up crossfade and resumes at the same mixer speed', async () => {
     const animator = new AvatarAnimator(await loadFixture(), { fade: 0.4 });
     animator.mixer.timeScale = 0.5;

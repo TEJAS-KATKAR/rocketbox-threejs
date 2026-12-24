@@ -266,6 +266,8 @@ if (walk) {
 
 `direction` ist ein Einheits-`Vector3` auf dem Boden; die Avatare blicken in Richtung +Z. `clipSkeletonFor` gibt `'female'`, `'male'` oder `null` zurück. Vier Frauen sind auf dem männlichen Skelett aufgebaut, und die Funktion findet für sie den richtigen Satz. Die Clip-Dateien benötigen den Meshopt-Decoder: `loadClipSet` erzeugt einen `GLTFLoader` damit oder übernimmt Ihren eigenen als `{ loader }`. Aufrufe mit derselben URL und demselben Loader teilen sich einen Satz; behandeln Sie seine Clips als schreibgeschützt. Mit [`clearClipSetCache`](docs/api.md#clearclipsetcacheurl-options) geben Sie einen zwischengespeicherten Eintrag frei.
 
+Um einmal zu winken und zum Idle zurückzukehren, übergeben Sie beide Clips an `animator.play(wave, { then: idle })`. Rufen Sie `animator.pause()` auf, um die Pose anzuhalten, auch während einer Überblendung, und `animator.resume()`, um fortzufahren.
+
 `AvatarAnimator` spielt auch jeden anderen `AnimationClip` ab, dessen Spuren die Biped-Bone-Namen verwenden (`Bip01 Pelvis` oder `Bip01_Pelvis`, …). `Timer` ersetzt `Clock`, das three.js r183 als veraltet markiert (es gibt eine Warnung aus). `Timer` gehört seit r179 zu `three`: Mit r160 bis r178 importieren Sie ihn stattdessen aus `three/addons/misc/Timer.js`, und vor r174 lassen Sie auch `timer.connect(document)` weg, denn das erledigt diese Version von selbst.
 
 Der Animator hält außerdem die Bounding Sphere jedes Meshes um den Körper, während ein Clip ihn bewegt; ein Avatar, der sich von seinem Startpunkt entfernt, wird also auch dort noch gezeichnet und beim Picking getroffen; `bounds: false` schaltet das ab ([so funktioniert es](docs/api.md#bounds-and-culling)).

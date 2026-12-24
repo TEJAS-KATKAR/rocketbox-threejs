@@ -266,6 +266,8 @@ if (walk) {
 
 `direction` は地面上の単位 `Vector3` で、アバターは +Z を向いています。`clipSkeletonFor` は `'female'`、`'male'`、`null` のいずれかを返します。4 人の女性は男性用スケルトンで作られていますが、この関数は彼女たちにも正しいセットを見つけます。クリップファイルには meshopt デコーダーが必要です。`loadClipSet` はデコーダー付きの `GLTFLoader` を自動で作成しますが、`{ loader }` で独自のものを渡すこともできます。同じ URL とローダーでの呼び出しは 1 つのセットを共有するため、そのクリップは読み取り専用として扱ってください。キャッシュされたエントリを解放するには [`clearClipSetCache`](docs/api.md#clearclipsetcacheurl-options) を使います。
 
+一度手を振ってから待機に戻るには、両方のクリップを `animator.play(wave, { then: idle })` に渡します。`animator.pause()` を呼ぶとクロスフェードの途中でもポーズを保持し、`animator.resume()` で続きから再開します。
+
 `AvatarAnimator` は、トラックが Biped のボーン名（`Bip01 Pelvis` や `Bip01_Pelvis` など）を使っていれば、ほかの `AnimationClip` も再生できます。`Timer` は `Clock` の代わりです。`Clock` は three.js r183 で非推奨になりました（警告が出力されます）。`Timer` は r179 から `three` に含まれています。r160 から r178 では `three/addons/misc/Timer.js` からインポートしてください。r174 より前では `timer.connect(document)` も省きます（そのバージョンでは自動的に行われます）。
 
 アニメーターは、クリップが体を動かしている間、各メッシュのバウンディングスフィアを体の周りに保ちます。そのため、開始位置から歩いて離れたアバターも、その場所で描画され、ピックできます。`bounds: false` でこの動作を無効にできます（[仕組み](docs/api.md#bounds-and-culling)）。

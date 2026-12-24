@@ -266,6 +266,8 @@ if (walk) {
 
 `direction` ज़मीन पर एक unit `Vector3` है; अवतारों का चेहरा +Z की ओर है। `clipSkeletonFor` `'female'`, `'male'` या `null` लौटाता है। चार महिलाएँ पुरुष skeleton पर बनी हैं, और यह उनके लिए भी सही सेट ढूँढ लेता है। क्लिप फ़ाइलों को meshopt डिकोडर चाहिए: `loadClipSet` उसके साथ एक `GLTFLoader` बनाता है, या `{ loader }` के रूप में आपका अपना ले लेता है। एक ही URL और loader वाली कॉल एक ही सेट साझा करती हैं; उसके क्लिप को केवल पढ़ने के लिए मानें। कैश की गई किसी एंट्री को छोड़ने के लिए [`clearClipSetCache`](docs/api.md#clearclipsetcacheurl-options) का उपयोग करें।
 
+एक बार हाथ हिलाकर idle पर लौटने के लिए, दोनों क्लिप `animator.play(wave, { then: idle })` को दें। पोज़ को रोके रखने के लिए `animator.pause()` कॉल करें, crossfade के दौरान भी, और आगे बढ़ने के लिए `animator.resume()` कॉल करें।
+
 `AvatarAnimator` कोई भी दूसरा `AnimationClip` भी चला सकता है जिसके ट्रैक Biped bone नाम (`Bip01 Pelvis` या `Bip01_Pelvis`, …) इस्तेमाल करते हों। `Timer`, `Clock` की जगह लेता है, जिसे three.js r183 में deprecate कर दिया गया है (यह एक warning लॉग करता है)। `Timer` r179 से `three` का हिस्सा है: r160 से r178 तक इसे `three/addons/misc/Timer.js` से import करें, और r174 से पहले `timer.connect(document)` भी हटा दें, क्योंकि वह वर्ज़न यह काम खुद करता है।
 
 जब कोई क्लिप शरीर को हिलाता है, तब एनिमेटर हर मेश के bounding sphere को भी शरीर के आसपास बनाए रखता है, इसलिए जो अवतार अपनी शुरुआती जगह से चलकर दूर चला जाता है वह वहाँ भी ड्रॉ होता है और pick किया जा सकता है; `bounds: false` इसे बंद कर देता है ([कैसे](docs/api.md#bounds-and-culling))।
