@@ -266,6 +266,8 @@ if (walk) {
 
 `direction` is a unit `Vector3` on the ground; the avatars face +Z. `clipSkeletonFor` returns `'female'`, `'male'` or `null`. Four women are built on the male skeleton, and it finds the right set for them. The clip files need the meshopt decoder: `loadClipSet` uses `defaultAvatarLoader()`, or takes your own as `{ loader }` (setting `MeshoptDecoder` on it if it has none; a decoder you set yourself is kept). Calls with the same URL and loader share one set; treat its clips as read-only. Use [`clearClipSetCache`](docs/api.md#clearclipsetcacheurl-options) to release a cached entry.
 
+To wave once and return to idle, pass both clips to `animator.play(wave, { then: idle })`. Call `animator.pause()` to hold the pose, even during a crossfade, and `animator.resume()` to continue.
+
 `AvatarAnimator` also plays any other `AnimationClip` whose tracks use the Biped bone names (`Bip01 Pelvis` or `Bip01_Pelvis`, …). `Timer` replaces `Clock`, which three.js deprecates since r183 (it logs a warning). It is part of `three` since r179: on r160 to r178, import it from `three/addons/misc/Timer.js` instead, and before r174 also leave out `timer.connect(document)`, which that version does by itself.
 
 The animator also keeps each mesh's bounding sphere around the body while a clip moves it, so an avatar that walks away from where it started is still drawn and picked there; `bounds: false` turns that off ([how](docs/api.md#bounds-and-culling)).

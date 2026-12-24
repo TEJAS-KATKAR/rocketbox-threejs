@@ -156,6 +156,84 @@ describe('AvatarAnimator.play', () => {
     expect(idle.getEffectiveWeight()).toBe(1);
   });
 
+  it('plays once with then and poses the next clip in the same frame when cutting', async () => {
+    const avatar = await loadFixture();
+    const animator = new AvatarAnimator(avatar, { fade: 0 });
+    const next = new AnimationClip('next', 1, [new VectorKeyframeTrack('Bip01.position', [0, 1], [3, 0, 0, 4, 0, 0])]);
+    const walk = animator.play(walkClip(), { then: next });
+    animator.update(0.5);
+    expect(animator.current).toBe(walk);
+    animator.update(0.5);
+    expect(animator.current?.getClip()).toBe(animator.bind(next));
+    expect(avatar.getBone('Bip01')?.position.x).toBeCloseTo(3);
+    animator.update(1.2);
+    expect(animator.current?.time).toBeCloseTo(0.2);
+  });
+
+  it('pauses a follow-up crossfade and resumes at the same mixer speed', async () => {
+    const animator = new AvatarAnimator(await loadFixture(), { fade: 0.4 });
+    animator.mixer.timeScale = 0.5;
+    const walk = animator.play(walkClip(), { loop: false, then: idleClip() });
+    animator.update(2);
+    const idle = animator.current!;
+    expect(idle).not.toBe(walk);
+    animator.update(0.2);
+    animator.pause();
+    animator.pause();
+    animator.update(5);
+    expect(idle.time).toBeCloseTo(0.1);
+    expect(walk.getEffectiveWeight()).toBeCloseTo(0.75);
+    animator.resume();
+    animator.resume();
+    animator.update(0.2);
+    expect(idle.time).toBeCloseTo(0.2);
+    expect(walk.getEffectiveWeight()).toBeCloseTo(0.5);
+  });
+
+  it('ignores a finished action fading under a different play-once clip', async () => {
+    const animator = new AvatarAnimator(await loadFixture());
+    const next = walkClip();
+    animator.play(walkClip(), { loop: false, then: idleClip() });
+    animator.update(0.9);
+    const idle = animator.play(idleClip(), { then: next });
+    animator.update(0.2);
+    expect(animator.current).toBe(idle);
+    animator.update(1.9);
+    expect(animator.current?.getClip()).toBe(animator.bind(next));
+  });
+
+  it('drops the follow-up when stopped, even if the clip finishes during the fade', async () => {
+    const animator = new AvatarAnimator(await loadFixture());
+    animator.play(walkClip(), { loop: false, then: idleClip() });
+    animator.update(0.9);
+    animator.stop(0.4);
+    animator.update(0.2);
+    expect(animator.current).toBeNull();
+  });
+
+  it('leaves an explicit loop running even with a follow-up', async () => {
+    const animator = new AvatarAnimator(await loadFixture());
+    const walk = animator.play(walkClip(), { loop: true, then: idleClip() });
+    animator.update(1.2);
+    expect(animator.current).toBe(walk);
+    expect(walk.time).toBeCloseTo(0.2);
+  });
+
+  it('keeps a pending transition on a repeated play but drops it on restart', async () => {
+    const animator = new AvatarAnimator(await loadFixture(), { fade: 0 });
+    const walk = walkClip();
+    const idle = idleClip();
+    animator.play(walk, { then: idle });
+    animator.update(0.5);
+    animator.play(walk);
+    animator.update(0.5);
+    expect(animator.current?.getClip()).toBe(animator.bind(idle));
+    animator.play(walk, { then: idle });
+    const restarted = animator.play(walk, { restart: true, loop: false });
+    animator.update(1);
+    expect(animator.current).toBe(restarted);
+  });
+
   it('holds a crossfade while the mixer is paused and resumes from the same weights', async () => {
     const animator = new AvatarAnimator(await loadFixture());
     const walk = animator.play(walkClip(), { fade: 0 });

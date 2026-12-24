@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Demo: the GoatCounter script is pinned to `count.v5.js` with SRI, a Content-Security-Policy limits scripts, connections and images, and the footer names the visit counting with a Don't count me switch that sets `skipgc` ([#93](https://github.com/ch-bas/rocketbox-threejs/issues/93)).
+### Added
+
+- `AvatarAnimator` can play a clip once and switch to the next with `play(wave, { then: idle })`. Use `pause()` and `resume()` to hold and continue playback and crossfades.
 
 ## [0.2.1] - 2026-12-21
 
