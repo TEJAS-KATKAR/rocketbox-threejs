@@ -58,7 +58,10 @@ const browser = await chromium.launch({
 });
 
 // The canvas's own pixels, a grid of about 100 x 100 of them: read in the
-// frame the viewer drew them in, before the browser clears the buffer. The
+// frame the viewer drew them in, before the browser clears the buffer. A
+// viewer with nothing moving has stopped drawing (#91) and its buffer is
+// empty by then, so each read first asks for a frame the way a visitor can:
+// the lighting menu's change event, with the lighting it already has. The
 // best of a few frames, so one caught between two draws does not count.
 function readCanvas(page) {
   return page.evaluate(async () => {
@@ -72,6 +75,8 @@ function readCanvas(page) {
     const step = Math.max(1, Math.floor(Math.min(w, h) / 100));
     let best = null;
     for (let frame = 0; frame < 4; frame += 1) {
+      // The viewer's own frame callback is queued by this, ahead of ours.
+      document.getElementById('lighting').dispatchEvent(new Event('change'));
       await new Promise((done) => requestAnimationFrame(done));
       const all = new Uint8Array(w * h * 4);
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, all);
