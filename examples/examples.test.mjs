@@ -422,14 +422,14 @@ test('react-avatar-table: face weights in the address are clamped to 0–1', () 
   assert.deepEqual(weights('AK_25_JawOpen=Infinity'), []);
 });
 
-
-
 test('vite-library: the crowd status is written only when its text changes', () => {
   const main = read('vite-library', 'main.js');
   const frame = main.match(/function frame\(time\) \{[\s\S]*?\n\}/);
   assert.ok(frame, 'frame() was not found in vite-library/main.js');
   assert.match(frame[0], /const label = `\$\{people\.length\} people:/);
   assert.match(frame[0], /if \(status\.textContent !== label\) status\.textContent = label;/);
+});
+
 test('the plain examples say so when three.js cannot be fetched', () => {
   // Regression for #284: a module script whose imports fail never runs, so its
   // catch is not reached and the page said "Loading…" for ever.
@@ -468,7 +468,6 @@ test('the plain examples announce their status line', () => {
   assert.doesNotMatch(shapes[0], /\s(role|aria-live)=/);
 });
 
-
 test('vite-library: disposing disables the button, removes the canvas and stops resizing', () => {
   const main = read('vite-library', 'main.js');
   const unmount = main.match(/function unmount\(\) \{[\s\S]*?\n\}/);
@@ -478,12 +477,16 @@ test('vite-library: disposing disables the button, removes the canvas and stops 
   assert.match(unmount[0], /renderer\.domElement\.remove\(\);/);
   assert.match(unmount[0], /unmountButton\.disabled = true;/);
   assert.match(main, /if \(disposed\) \{\n\s+mid\.dispose\(\);\n\s+low\.dispose\(\);\n\s+return;\n\s+\}/);
+});
+
 test('react-three-fiber: the panel shows a status line while the avatars load, hidden by a failure', () => {
   const app = read('react-three-fiber', 'src', 'App.jsx');
   assert.match(app, /\{loadingAvatars && !failureLine && <p role="status">Loading the avatars…<\/p>\}/);
   assert.match(app, /const loading = !\(female && male\) && !femaleFailedUrl && !maleFailedUrl;/);
   assert.match(app, /onLoadingChange\(loading\)/);
   assert.match(app, /onLoadingChange\(false\)/);
+});
+
 test('face-tracking: the fake input button toggles the fake source off', () => {
   const main = read('face-tracking', 'main.js');
   assert.match(main, /fakeButton\.textContent = 'Stop fake input';/);
