@@ -6,8 +6,8 @@
   },
   "sizes": {
     "dist/animator.js": {
-      "raw": 25981,
-      "gzip": 7890
+      "raw": 27465,
+      "gzip": 8281
     },
     "dist/asset-url.js": {
       "raw": 312,

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
+A release mostly from outside contributors. The library's `AvatarAnimator` can play a clip once and go on to the next, and pause and resume. The demo gets a Copy link button that keeps the pose, clip and lighting, stops drawing when nothing moves, and no longer downloads every avatar passed while stepping. A new command fetches the avatar files an example needs, and the TypeScript examples in the docs are type-checked on every pull request.
+
 ### Added
 
 - `AvatarAnimator` can play a clip once and go on to the next with `play(wave, { then: idle })`; the follow-up keeps the first clip's `inPlace`. `pause()` and `resume()` hold and continue playback and crossfades, and the `paused` getter tells which state the animator is in. Thanks to [@kcodweb](https://github.com/kcodweb) ([#340](https://github.com/ch-bas/rocketbox-threejs/pull/340), [#14](https://github.com/ch-bas/rocketbox-threejs/issues/14)).
@@ -267,7 +271,8 @@ The first release: all 115 Microsoft Rocketbox avatars as optimised glTF, in fou
 - Demo: URL parameters (`anim`, `inplace`, `animTime`, `view`) apply to the avatar they open, not to every later one; `inplace` takes 0, false, off or no; a finished play-once clip replays on a second click.
 - Samples fall back to the child's gender for the clip set.
 
-[Unreleased]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/ch-bas/rocketbox-threejs/compare/v0.1.4...v0.1.5
