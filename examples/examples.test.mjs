@@ -454,9 +454,19 @@ test('the plain examples say so when three.js cannot be fetched', () => {
     assert.ok(listener, `${example}: no capturing error listener`);
     listener({ target: { tagName: 'IMG' } });
     assert.equal(status.textContent, 'Loading…', example);
-    listener({ target: { tagName: 'SCRIPT' } });
+    // A classic script appended later, as MediaPipe's wasm loader is, is not
+    // three.js: its failure has its own message in main.js.
+    listener({ target: { tagName: 'SCRIPT', type: '' } });
+    listener({ target: { tagName: 'SCRIPT', type: 'text/javascript' } });
+    listener({ target: { tagName: 'LINK', type: 'module' } });
+    assert.equal(status.textContent, 'Loading…', `${example}: a script that is not the module script wrote the line`);
+    listener({ target: { tagName: 'SCRIPT', type: 'module' } });
     assert.match(status.textContent, /^Could not load three\.js from the CDN/, example);
   }
+  // The face tracking module script is a file of the page that imports two
+  // more, and a 404 on any of them fires the same event: the line owns up to it.
+  assert.match(read('face-tracking', 'index.html'), /<script type="module" src="\.\/main\.js">/);
+  assert.match(read('face-tracking', 'index.html'), /Could not load three\.js from the CDN \(or one of this page\\'s own scripts\)\./);
 });
 
 test('the plain examples announce their status line', () => {

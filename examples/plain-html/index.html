@@ -57,7 +57,8 @@
       addEventListener(
         'error',
         (event) => {
-          if (event.target?.tagName !== 'SCRIPT') return;
+          // Only the page's module script: a classic script added later (MediaPipe's loader) has its own message.
+          if (event.target?.tagName !== 'SCRIPT' || event.target.type !== 'module') return;
           document.getElementById('status').textContent =
             'Could not load three.js from the CDN. Check your connection or blocker, then reload.';
         },
