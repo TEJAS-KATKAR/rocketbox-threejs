@@ -160,8 +160,20 @@ try {
   );
   await context.route((url) => url.origin === origin && url.pathname === new URL(base).pathname, withoutSri);
   const page = await context.newPage();
-  // Count WebGL draw calls for the render-loop checks (#91).
+  // Count WebGL draw calls for the render-loop checks (#91), and keep the
+  // callback of the observer that watches the canvas, to hand it a batch.
   await page.addInitScript(() => {
+    const Observer = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Observer {
+      constructor(callback, options) {
+        super(callback, options);
+        this.callback = callback;
+      }
+      observe(target) {
+        if (target.id === 'scene') window.__sceneObserved = this.callback;
+        super.observe(target);
+      }
+    };
     window.__drawCalls = 0;
     for (const proto of [window.WebGLRenderingContext?.prototype, window.WebGL2RenderingContext?.prototype]) {
       if (!proto) continue;
@@ -544,10 +556,51 @@ try {
     });
     check('orbiting draws while paused', orbit > 0 && !beforeOrbit.equals(await shot()), `${orbit} draw calls`);
 
+    // The turn eases out to its end before the loop stops: a later redraw
+    // for another reason finds nothing of it left to play.
+    let settled = Infinity;
+    for (let tries = 0; tries < 20 && settled > 0; tries += 1) settled = await countDraws(400);
+    const redraw = () => page.evaluate(async () => {
+      document.getElementById('lighting').dispatchEvent(new Event('change'));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return window.rocketboxDemo.camera();
+    });
+    const rest = await redraw();
+    let later = rest;
+    for (let i = 0; i < 10; i += 1) later = await redraw();
+    const creep = Math.hypot(...later.map((v, i) => v - rest[i]));
+    check('after an orbit the camera comes to rest before the loop stops', settled === 0 && creep < 0.002,
+      `${settled} draw calls in 400 ms at rest, then ${(creep * 1000).toFixed(1)} mm of travel over ten redraws`);
+
+    // A window moved to a screen of another density while nothing is drawn.
+    const size = () => page.locator('#scene').evaluate((canvas) => ({ width: canvas.width, label: document.getElementById('picture-size').options[0].textContent }));
+    const coarse = await size();
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+    await page.waitForTimeout(300);
+    const fine = await size();
+    check('a change of display density is drawn while paused', fine.width === coarse.width * 2 && fine.label.includes(String(fine.width)),
+      JSON.stringify({ coarse, fine }));
+    await devtools.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await page.waitForTimeout(300);
+    const again = await size();
+    check('and a second change after it', again.width === coarse.width, JSON.stringify({ coarse, again }));
+    await devtools.detach();
+
     await page.locator('#anim-pause').click();
     await page.waitForTimeout(150);
     const playing = await countDraws(600);
     check('playing draws every frame', playing > 0, `${playing} draw calls in 600 ms`);
+
+    // Two crossings delivered in one batch: the last one is where the canvas is now.
+    const batch = (...crossings) => page.evaluate((list) => window.__sceneObserved(list.map((isIntersecting) => ({ isIntersecting }))), crossings);
+    await batch(true, false);
+    await page.waitForTimeout(100);
+    const left = await countDraws(300);
+    await batch(false, true);
+    await page.waitForTimeout(100);
+    const returned = await countDraws(300);
+    check('a batch of crossings counts by its last entry', left === 0 && returned > 0, `${left} draw calls after in-then-out, ${returned} after out-then-in`);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(200);

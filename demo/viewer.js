@@ -19,6 +19,11 @@ const LIGHTING = {
   dusk: { bg: 0x17151f, ground: 0x28243a, key: [0xffb08a, 1.5], rim: [0x7f8cff, 2.2], hemi: [0x8f8fd0, 0x1a1420, 0.3], env: 0.3 },
 };
 
+// The damped controls report no movement for a frame while the turn still
+// eases out, a step too small to count at a time: the loop stops only after
+// this many frames in a row with nothing to draw.
+const QUIET_FRAMES = 30;
+
 const CATEGORIES = ['idle', 'walk', 'sit', 'gesture', 'action'];
 
 /**
@@ -156,6 +161,7 @@ export function createViewer({ avatars, navigate, viewerHref }) {
   const seconds = () => performance.now() / 1000;
   let lastTick = seconds();
   let dirty = true;
+  let quiet = 0; // frames in a row with nothing to draw
   let loopRunning = false;
   let onScreen = true;
   let active = false;
@@ -805,8 +811,9 @@ export function createViewer({ avatars, navigate, viewerHref }) {
     return talking || controls.autoRotate || !!face?.fading || (!!action && (!action.paused || action.getEffectiveWeight() < 1));
   }
 
-  new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
+  new IntersectionObserver((entries) => {
+    // A batch can hold several crossings: the last is where the canvas is now.
+    onScreen = entries.at(-1).isIntersecting;
     if (onScreen) requestRender();
     else stopLoop();
   }).observe(canvas);
@@ -856,10 +863,21 @@ export function createViewer({ avatars, navigate, viewerHref }) {
     if (dirty || moved || animating()) {
       renderer.render(scene, camera);
       dirty = false;
-    } else {
+      quiet = 0;
+    } else if (++quiet > QUIET_FRAMES) {
       stopLoop();
     }
   }
+
+  // A stopped loop does not see the density change (a window moved to another
+  // screen): ask for a frame, which picks it up, and watch for the next one.
+  function watchDensity() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
+      requestRender();
+      watchDensity();
+    }, { once: true });
+  }
+  watchDensity();
 
   // ---------- wiring ----------
 
@@ -989,6 +1007,7 @@ export function createViewer({ avatars, navigate, viewerHref }) {
         ? { clip: anim.clip, skeleton: current.skeleton, time: current.animator.current.time, scale: current.set.scaleFor(current.avatar) }
         : null,
     props: () => held.map(({ hand, grip }) => ({ hand, grip })),
+    camera: () => camera.position.toArray(),
   };
 
   return {
