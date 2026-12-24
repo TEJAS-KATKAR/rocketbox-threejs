@@ -356,3 +356,45 @@ export function copyFallbackHint(nav = globalThis.navigator) {
   const platform = nav?.userAgentData?.platform || nav?.platform || '';
   return /mac|iphone|ipad|\bios\b/i.test(platform) ? 'Press Cmd+C' : 'Press Ctrl+C';
 }
+
+/** How long stepping waits for another step before the download starts. */
+export const STEP_LOAD_DELAY_MS = 150;
+/** The longer wait while stepping repeatedly, so a burst fetches at most
+ * the first avatar stepped to and the one landed on. */
+export const STEP_BURST_DELAY_MS = 350;
+
+/**
+ * Runs only the last job scheduled within the delay, so stepping quickly
+ * through avatars downloads the one landed on, not every one passed.
+ * A superseded or cancelled job never runs and its promise resolves
+ * `undefined`; the job that runs resolves or rejects with its own result.
+ */
+export function createLatestScheduler(delayMs = STEP_LOAD_DELAY_MS, { setTimeout: setTimer = setTimeout, clearTimeout: clearTimer = clearTimeout } = {}) {
+  let timer = null;
+  let pending = null; // { job, resolve, reject }
+  const drop = () => {
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+    pending?.resolve(undefined);
+    pending = null;
+  };
+  return {
+    schedule(job, waitMs = delayMs) {
+      drop();
+      return new Promise((resolve, reject) => {
+        pending = { job, resolve, reject };
+        timer = setTimer(() => {
+          const { job: run, resolve: done, reject: fail } = pending;
+          timer = null;
+          pending = null;
+          try {
+            done(run());
+          } catch (err) {
+            fail(err);
+          }
+        }, waitMs);
+      });
+    },
+    cancel: drop,
+  };
+}

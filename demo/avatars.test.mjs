@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { COPY_FALLBACK_RESET_MS, COPY_RESET_MS, animParams, copyFallbackHint, faceWeights, filterAvatars, groupMorphs, loadingFraction, lodNote, lodSummary, mergeAvatars, morphLabel, paramOff, pageMeta, resolveRequest, snippet, threeSnippet, viewFor } from './avatars.js';
+import { COPY_FALLBACK_RESET_MS, COPY_RESET_MS, STEP_BURST_DELAY_MS, STEP_LOAD_DELAY_MS, createLatestScheduler, animParams, copyFallbackHint, faceWeights, filterAvatars, groupMorphs, loadingFraction, lodNote, lodSummary, mergeAvatars, morphLabel, paramOff, pageMeta, resolveRequest, snippet, threeSnippet, viewFor } from './avatars.js';
 const catalog = [
   { id: 'Female_Adult_01', category: 'adults', gender: 'female', age: 'adult', profession: null },
   { id: 'Male_Child_01', category: 'children', gender: 'male', age: 'child', profession: null },
@@ -331,4 +331,54 @@ test('copyFallbackHint picks Cmd+C on Apple platforms and Ctrl+C elsewhere', () 
   assert.equal(copyFallbackHint(null), 'Press Ctrl+C');
   assert.equal(COPY_RESET_MS, 1600);
   assert.ok(COPY_FALLBACK_RESET_MS >= 4000);
+});
+
+test('createLatestScheduler runs only the last job scheduled in a burst', async () => {
+  const timers = new Map();
+  let nextId = 1;
+  const delays = [];
+  const scheduler = createLatestScheduler(STEP_LOAD_DELAY_MS, {
+    setTimeout: (fn, ms) => {
+      delays.push(ms);
+      const id = nextId++;
+      timers.set(id, fn);
+      return id;
+    },
+    clearTimeout: (id) => timers.delete(id),
+  });
+  const ran = [];
+  const first = scheduler.schedule(() => ran.push('first'));
+  const second = scheduler.schedule(() => ran.push('second'));
+  const third = scheduler.schedule(() => {
+    ran.push('third');
+    return 'third result';
+  });
+  assert.deepEqual(ran, []);
+  assert.deepEqual(delays, [150, 150, 150]);
+  assert.equal(timers.size, 1);
+  for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
+  assert.deepEqual(ran, ['third']);
+  assert.equal(await first, undefined);
+  assert.equal(await second, undefined);
+  assert.equal(await third, 'third result');
+
+  // Cancelling drops the pending job without running it.
+  const dropped = scheduler.schedule(() => ran.push('dropped'));
+  scheduler.cancel();
+  assert.equal(timers.size, 0);
+  assert.equal(await dropped, undefined);
+  assert.deepEqual(ran, ['third']);
+
+  // A burst can ask for a longer wait than the scheduler's own delay.
+  const burst = scheduler.schedule(() => 'burst result', STEP_BURST_DELAY_MS);
+  assert.equal(delays.at(-1), 350);
+  for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
+  assert.equal(await burst, 'burst result');
+
+  // A job that fails rejects its own promise, so the caller still sees it.
+  const failing = scheduler.schedule(() => {
+    throw new Error('load failed');
+  });
+  for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
+  await assert.rejects(failing, /load failed/);
 });

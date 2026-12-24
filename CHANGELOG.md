@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Plain HTML and face tracking examples: when three.js cannot be fetched from the CDN, the status line says so instead of "Loading…" for ever ([#284](https://github.com/ch-bas/rocketbox-threejs/issues/284)).
 - Face tracking example: the privacy note and the README name the usage log MediaPipe sends to `odml.pa.googleapis.com` while the camera runs and when it stops, and say what was in it.
 - On short screens the viewer leaves room below the canvas to scroll to the controls ([#35](https://github.com/ch-bas/rocketbox-threejs/issues/35)).
+- Demo: stepping quickly with Previous/Next, the arrow keys or Back no longer downloads every avatar passed. The heading, address and Previous/Next move at once, the download starts after stepping settles (150 ms, longer in a burst), a superseded download is cancelled, and a held arrow key steps once.
 
 ## [0.2.1] - 2026-12-21
 
