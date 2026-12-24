@@ -55,11 +55,14 @@ The `tabs` and `settings-panel` patterns were looked at too: under `-f react-mui
 
 `npm install` takes `rocketbox-threejs` from npm, at the version pinned in `package.json`, as your own app would (`npm install rocketbox-threejs three`). Nothing has to be built at the repository root.
 
-The avatars come from the repository's `out/` folder: build it (see "Building from source" in the main README), or unzip the release zips into it (`rocketbox-threejs-mid.zip` and `rocketbox-threejs-thumbs.zip` into `out/`, `rocketbox-threejs-animations.zip` into `out/animations/`). Then, in this folder:
+The avatars come from the repository's `out/` folder. From this folder, fetch the `mid` files, thumbnails and clip sets from the project site, then start the dev server:
 
 ```bash
+node ../fetch-avatars.mjs react-avatar-table
 npm install && npm run dev
 ```
+
+Or skip the download and add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL. A build's `out/` folder (see "Building from source" in the main README) or the release zips unzipped into it (`rocketbox-threejs-mid.zip` and `rocketbox-threejs-thumbs.zip` into `out/`, `rocketbox-threejs-animations.zip` into `out/animations/`) also works.
 
 In development, `vite.config.js` serves `out/` as `./avatars/`: `index.json`, the `.glb` files of every level, `thumbs/` and `animations/`. Files you put in `public/avatars/` win. The avatar list is the first of these that exists (`avatar-manifest.js`; `npm test` checks the order):
 

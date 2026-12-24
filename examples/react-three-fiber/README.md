@@ -6,19 +6,17 @@ A minimal [React Three Fiber](https://r3f.docs.pmnd.rs/) project: two avatar fil
 
 ## Run it
 
+From this folder, fetch the two avatars from the project site, then start the dev server:
+
 ```bash
+node ../fetch-avatars.mjs react-three-fiber
 npm install
 npm run dev                # or: npm run build && npm run preview
 ```
 
 `npm install` takes `rocketbox-threejs` from npm, at the version pinned in `package.json`, as your own app would (`npm install rocketbox-threejs three`). Nothing has to be built at the repository root.
 
-The avatars are not in git. Either add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL, which loads them from the [demo site](https://ch-bas.github.io/rocketbox-threejs/), or copy the two files this example shows from a build's `out/` folder or an unzipped [release zip](https://github.com/ch-bas/rocketbox-threejs/releases):
-
-```bash
-mkdir -p public/avatars
-cp ../../out/Female_Adult_01.mid.glb ../../out/Male_Adult_01.mid.glb public/avatars/
-```
+The avatars are not in git. Or skip the download and add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL, which loads them from the [demo site](https://ch-bas.github.io/rocketbox-threejs/). A build's `out/` folder or an unzipped [release zip](https://github.com/ch-bas/rocketbox-threejs/releases) also works: copy `Female_Adult_01.mid.glb` and `Male_Adult_01.mid.glb` into `public/avatars/`.
 
 ### Against the loader in this repository
 

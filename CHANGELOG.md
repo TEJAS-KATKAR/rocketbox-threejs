@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Copy a viewer link with the avatar, level, animation, paused time, lighting and face sliders ([#44](https://github.com/ch-bas/rocketbox-threejs/issues/44)).
+### Added
+
+- `examples/fetch-avatars.mjs` downloads the files an example needs from the project site into its avatars folder, checking each sha256 against `index.json`; the example READMEs and error lines point to it and to the `?base=` shortcut ([#99](https://github.com/ch-bas/rocketbox-threejs/issues/99)).
 
 ## [0.2.1] - 2026-12-21
 

@@ -24,11 +24,11 @@ The `.glb` files are not in git. Every example loads them from a base URL that d
 
 - `plain-html/avatars/` and `face-tracking/avatars/`, next to `index.html`;
 - `vite-library/public/avatars/` and `react-three-fiber/public/avatars/` (Vite serves `public/` at the root);
-- `react-avatar-table/` needs no copy in development: its dev server serves the repository's `out/` folder as `./avatars/`.
+- `react-avatar-table/` reads the repository's `out/` folder as `./avatars/`.
 
-Copy the files each example names from a build's `out/` folder (see "Building from source" in the main README) or from an unzipped release zip. Those `avatars/` folders are ignored by git.
+From the repository root, `node examples/fetch-avatars.mjs <example>` downloads the files that example names from the [demo site](https://ch-bas.github.io/rocketbox-threejs/) into that folder and checks each sha256 against its `index.json`. Those folders are ignored by git.
 
-To load from somewhere else, add `?base=<url>` to the page URL, or set `VITE_AVATAR_BASE` when building the Vite examples. The files are in the [release zips](https://github.com/ch-bas/rocketbox-threejs/releases), and every example also runs live on the [demo site](https://ch-bas.github.io/rocketbox-threejs/#examples), which serves them from its root. GitHub Pages allows cross-origin requests, so `?base=https://ch-bas.github.io/rocketbox-threejs/` works from your own page too.
+To skip the download, add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL, or set `VITE_AVATAR_BASE` when building the Vite examples. Any other `?base=<url>` works too. A build's `out/` folder (see "Building from source" in the main README) or an unzipped [release zip](https://github.com/ch-bas/rocketbox-threejs/releases) also has the files. Every example runs live on the [demo site](https://ch-bas.github.io/rocketbox-threejs/#examples), which serves them from its root. GitHub Pages allows cross-origin requests, so `?base=https://ch-bas.github.io/rocketbox-threejs/` works from your own page too.
 
 ## Running them
 
