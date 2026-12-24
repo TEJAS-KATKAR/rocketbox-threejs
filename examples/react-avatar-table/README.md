@@ -55,14 +55,16 @@ The `tabs` and `settings-panel` patterns were looked at too: under `-f react-mui
 
 `npm install` takes `rocketbox-threejs` from npm, at the version pinned in `package.json`, as your own app would (`npm install rocketbox-threejs three`). Nothing has to be built at the repository root.
 
-The avatars come from the repository's `out/` folder. From this folder, fetch the `mid` files, thumbnails and clip sets from the project site, then start the dev server:
+The quickest start needs no download: run `npm install && npm run dev` and add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL, which loads the avatars from the project site.
+
+To have the files on your machine instead: the dev server reads the avatars from the repository's `out/` folder. From this folder, fetch the `mid` files, thumbnails and clip sets from the project site, then start the dev server:
 
 ```bash
-node ../fetch-avatars.mjs react-avatar-table
+node ../fetch-avatars.mjs react-avatar-table   # 233 files, about 136 MB
 npm install && npm run dev
 ```
 
-Or skip the download and add `?base=https://ch-bas.github.io/rocketbox-threejs/` to the page URL. A build's `out/` folder (see "Building from source" in the main README) or the release zips unzipped into it (`rocketbox-threejs-mid.zip` and `rocketbox-threejs-thumbs.zip` into `out/`, `rocketbox-threejs-animations.zip` into `out/animations/`) also works.
+The command only adds what is missing. If `out/` already holds a build (`report.json` or `release/index.json`), an `index.json` that is not the site's, or a file that differs from the site's copy, it stops and changes nothing. A build's `out/` folder (see "Building from source" in the main README) or the release zips unzipped into it (`rocketbox-threejs-mid.zip` and `rocketbox-threejs-thumbs.zip` into `out/`, `rocketbox-threejs-animations.zip` into `out/animations/`) also works.
 
 In development, `vite.config.js` serves `out/` as `./avatars/`: `index.json`, the `.glb` files of every level, `thumbs/` and `animations/`. Files you put in `public/avatars/` win. The avatar list is the first of these that exists (`avatar-manifest.js`; `npm test` checks the order):
 

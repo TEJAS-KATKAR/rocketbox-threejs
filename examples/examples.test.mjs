@@ -13,10 +13,12 @@ import { createServer } from 'node:http';
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -606,16 +608,22 @@ test('fetch-avatars: downloads an example\'s files and stops on a wrong sha256',
     await fetchExample('plain-html', { base, root, log: (line) => logs.push(line) });
     assert.match(logs.join('\n'), /already there/);
 
-    // The avatar table gets the mid level, its thumbnail, the clip set and a
-    // manifest that lists only the level that is there.
+    // The avatar table gets the mid level, its thumbnail, the clip set and
+    // index.json as it was served: the dev server hides the levels that are
+    // not on disk, so nothing is trimmed here.
     const tableRoot = mkdtempSync(join(tmpdir(), 'rocketbox-fetch-table-'));
     try {
       await fetchExample('react-avatar-table', { base, root: tableRoot, log: () => {} });
-      const manifest = JSON.parse(readFileSync(join(tableRoot, 'out', 'index.json'), 'utf8'));
-      assert.deepEqual(Object.keys(manifest.avatars[0].levels), ['mid']);
+      assert.equal(readFileSync(join(tableRoot, 'out', 'index.json'), 'utf8'), JSON.stringify(index));
       for (const file of ['Female_Adult_01.mid.glb', 'thumbs/Female_Adult_01.webp', 'animations/rocketbox-anims-female.glb']) {
         assert.deepEqual(readFileSync(join(tableRoot, 'out', ...file.split('/'))), body, file);
       }
+      // A run that was cut short picks up where it stopped.
+      rmSync(join(tableRoot, 'out', 'thumbs'), { recursive: true });
+      const again = [];
+      await fetchExample('react-avatar-table', { base, root: tableRoot, log: (line) => again.push(line) });
+      assert.match(again.join('\n'), /index\.json \(already there\)/);
+      assert.deepEqual(readFileSync(join(tableRoot, 'out', 'thumbs', 'Female_Adult_01.webp')), body);
     } finally {
       rmSync(tableRoot, { recursive: true, force: true });
     }
@@ -640,3 +648,159 @@ test('fetch-avatars: downloads an example\'s files and stops on a wrong sha256',
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+/** A local server for the fetch-avatars tests: `routes` maps a path to a body, and `seen` lists every path asked for. */
+async function serveFiles(routes) {
+  const seen = [];
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    seen.push(path);
+    const body = typeof routes[path] === 'function' ? routes[path]() : routes[path];
+    if (body === undefined) return response.writeHead(404).end();
+    response.writeHead(200).end(body);
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  return { server, seen, base: `http://127.0.0.1:${server.address().port}/` };
+}
+
+test('fetch-avatars: a file name in index.json that leaves the folder or the base is refused', async () => {
+  const { fetchExample } = await import('./fetch-avatars.mjs');
+  const body = Buffer.from('not really a glb');
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  let name = '';
+  const { server, seen, base } = await serveFiles({
+    '/site/index.json': () => JSON.stringify({ avatars: [{ id: 'A', levels: { mid: { file: name, sha256 } } }] }),
+    '/site/A.mid.glb': body,
+    '/escaped.glb': body,
+    '/elsewhere.glb': body,
+  });
+  // The repository root sits two folders down, so a name that climbs out of
+  // out/ would still land inside the temporary folder.
+  const top = mkdtempSync(join(tmpdir(), 'rocketbox-fetch-hostile-'));
+  const root = join(top, 'a', 'b');
+  const written = () => readdirSync(top, { recursive: true }).filter((entry) => statSync(join(top, entry)).isFile());
+  try {
+    const hostile = [
+      '../../escaped.glb',
+      '../escaped.glb',
+      'thumbs/../../escaped.glb',
+      '%2e%2e/%2e%2e/escaped.glb',
+      '..\\..\\escaped.glb',
+      '/escaped.glb',
+      '//127.0.0.1/escaped.glb',
+      `${base}elsewhere.glb`,
+      'file:///etc/hosts',
+    ];
+    for (name of hostile) {
+      seen.length = 0;
+      await assert.rejects(fetchExample('react-avatar-table', { base: `${base}site/`, root, log: () => {} }), /outside the download folder/, name);
+      assert.deepEqual(seen, ['/site/index.json'], `${name}: something was fetched`);
+      assert.deepEqual(written(), [], `${name}: something was written`);
+    }
+    name = 'A.mid.glb';
+    await fetchExample('react-avatar-table', { base: `${base}site/`, root, log: () => {} });
+    assert.deepEqual(written().sort(), [join('a', 'b', 'out', 'A.mid.glb'), join('a', 'b', 'out', 'index.json')]);
+  } finally {
+    server.close();
+    rmSync(top, { recursive: true, force: true });
+  }
+});
+
+test('fetch-avatars: the avatar table leaves an out/ that holds a build as it is', async () => {
+  const { fetchExample } = await import('./fetch-avatars.mjs');
+  const body = Buffer.from('the site copy');
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  const index = {
+    avatars: [
+      {
+        id: 'A',
+        levels: { high: { file: 'A.high.glb', sha256 }, mid: { file: 'A.mid.glb', sha256 } },
+        thumbnail: { file: 'thumbs/A.webp', sha256 },
+      },
+    ],
+  };
+  const { server, seen, base } = await serveFiles({ '/index.json': JSON.stringify(index), '/A.mid.glb': body, '/thumbs/A.webp': body });
+  const snapshot = (dir) =>
+    Object.fromEntries(
+      readdirSync(dir, { recursive: true })
+        .filter((entry) => statSync(join(dir, entry)).isFile())
+        .sort()
+        .map((entry) => [entry, readFileSync(join(dir, entry), 'utf8')]),
+    );
+  // Each case is an out/ as someone's own work left it; the run must refuse
+  // and leave every byte, and add nothing.
+  const cases = {
+    'a local index.json with more levels': { 'index.json': '{"avatars":[],"mine":true}', 'A.mid.glb': 'the site copy' },
+    'a pipeline build': { 'report.json': '{"avatars":[]}' },
+    'a packaged release': { 'release/index.json': '{"avatars":[]}' },
+    'a mid file built here': { 'A.mid.glb': 'a local build' },
+    "the site's index.json beside a file built here": { 'index.json': JSON.stringify(index), 'A.mid.glb': 'a local build' },
+  };
+  try {
+    for (const [what, filesThere] of Object.entries(cases)) {
+      const root = mkdtempSync(join(tmpdir(), 'rocketbox-fetch-build-'));
+      try {
+        for (const [file, text] of Object.entries(filesThere)) {
+          mkdirSync(join(root, 'out', ...file.split('/').slice(0, -1)), { recursive: true });
+          writeFileSync(join(root, 'out', ...file.split('/')), text);
+        }
+        const before = snapshot(root);
+        seen.length = 0;
+        await assert.rejects(fetchExample('react-avatar-table', { base, root, log: () => {} }), /nothing was changed.*\?base=/, what);
+        assert.deepEqual(snapshot(root), before, what);
+        assert.deepEqual(seen, ['/index.json'], `${what}: a file was downloaded`);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  } finally {
+    server.close();
+  }
+});
+
+test('fetch-avatars: the failure lines say what went wrong', async () => {
+  const { fetchExample, filesFor } = await import('./fetch-avatars.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'rocketbox-fetch-errors-'));
+  const quiet = { root, log: () => {} };
+  let hang;
+  const server = createServer((request, response) => {
+    if (request.url === '/html/index.json') return response.writeHead(200).end('<!doctype html>');
+    if (request.url === '/slow/index.json') return void (hang = response); // never answered
+    response.writeHead(404).end();
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${server.address().port}/`;
+  try {
+    // "constructor" is on every object's prototype; it is not an example.
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      assert.throws(() => filesFor(name, {}), /unknown example/);
+      await assert.rejects(fetchExample(name, { ...quiet, base }), /unknown example/);
+    }
+    // An index that lists the file without a checksum is not "not in index.json".
+    const bare = { avatars: [{ id: 'Female_Adult_01', levels: { mid: { file: 'Female_Adult_01.mid.glb' } } }] };
+    assert.throws(() => filesFor('plain-html', bare), /lists Female_Adult_01\.mid\.glb without a sha256/);
+    assert.throws(() => filesFor('face-tracking', bare), /Male_Adult_01\.mid\.glb is not in index\.json/);
+    // Nothing listens on the port of a server that has just closed.
+    const closed = createServer();
+    await new Promise((done) => closed.listen(0, '127.0.0.1', done));
+    const dead = `http://127.0.0.1:${closed.address().port}/`;
+    await new Promise((done) => closed.close(done));
+    await assert.rejects(fetchExample('plain-html', { ...quiet, base: dead }), (error) => {
+      assert.ok(error.message.includes(`could not fetch ${dead}index.json`), error.message);
+      assert.match(error.message, /needs the network/);
+      assert.match(error.message, /\?base=https:\/\/ch-bas\.github\.io\/rocketbox-threejs\//);
+      return true;
+    });
+    await assert.rejects(fetchExample('plain-html', { ...quiet, base: `${base}html/` }), (error) => {
+      assert.ok(error.message.includes(`${base}html/index.json is not JSON`), error.message);
+      return true;
+    });
+    await assert.rejects(fetchExample('plain-html', { ...quiet, base: `${base}slow/`, timeout: 200 }), /could not fetch .*slow\/index\.json: no answer within 0\.2 s/);
+    assert.deepEqual(readdirSync(root), []);
+  } finally {
+    hang?.destroy();
+    server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
