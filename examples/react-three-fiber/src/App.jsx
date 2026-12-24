@@ -176,7 +176,6 @@ export function App() {
     <>
       <main className="panel">
         <h1>Rocketbox avatars: React Three Fiber</h1>
-        {loadingAvatars && !failureLine && <p role="status">Loading the avatars…</p>}
         <label>
           Smile <input type="range" min="0" max="1" step="0.01" value={smile} onChange={(e) => setSmile(Number(e.target.value))} />
         </label>
@@ -187,6 +186,10 @@ export function App() {
           <input id="shown" type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} /> Show the people (unchecked:
           everything is disposed)
         </label>
+        {/* Always mounted, so a screen reader hears the text arrive; below the controls, so they do not move when it goes. */}
+        <p className="status" role="status">
+          {loadingAvatars && !failureLine ? 'Loading the avatars…' : ''}
+        </p>
         {failureLine && (
           <p className="error" role="alert">
             {failureLine.split(BASE_HINT).flatMap((part, i, parts) =>

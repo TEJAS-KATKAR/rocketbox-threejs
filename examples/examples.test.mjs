@@ -495,7 +495,15 @@ test('vite-library: disposing disables the button, removes the canvas and stops 
 
 test('react-three-fiber: the panel shows a status line while the avatars load, hidden by a failure', () => {
   const app = read('react-three-fiber', 'src', 'App.jsx');
-  assert.match(app, /\{loadingAvatars && !failureLine && <p role="status">Loading the avatars…<\/p>\}/);
+  // One status element for the whole life of the panel: only its text
+  // changes, which is what a screen reader announces. It sits where the
+  // failure line goes, after the controls, so they stay put when it empties.
+  assert.equal(app.match(/role="status"/g)?.length, 1);
+  const status = app.match(/\n *<p className="status" role="status">\n\s*\{loadingAvatars && !failureLine \? 'Loading the avatars…' : ''\}\n\s*<\/p>/);
+  assert.ok(status, 'the status element is not always rendered with only its text depending on loading');
+  assert.ok(status.index > app.indexOf('id="shown"'), 'the status line comes before the controls');
+  assert.ok(status.index < app.indexOf('{failureLine && ('), 'the status line comes after the failure line');
+  assert.match(read('react-three-fiber', 'index.html'), /\.panel \.status:empty \{ margin: 0; \}/);
   assert.match(app, /const loading = !\(female && male\) && !femaleFailedUrl && !maleFailedUrl;/);
   assert.match(app, /onLoadingChange\(loading\)/);
   assert.match(app, /onLoadingChange\(false\)/);
