@@ -474,7 +474,7 @@ Bug reports, avatar problems and pull requests are welcome: see [CONTRIBUTING.md
 
 ## Privacy
 
-The demo page counts visits with [GoatCounter](https://www.goatcounter.com/): no cookies and no personal data. It records which pages and avatars are viewed, at which level, and which controls are used (Talk, Copy, lighting, filters, face sliders by shape name). Text typed in the search box is never sent. The loader library and the `.glb` files contain no tracking.
+The demo page counts visits with [GoatCounter](https://www.goatcounter.com/): no cookies and no personal data. It records which pages and avatars are viewed, at which level, and which controls are used (Talk, Copy, lighting, filters, face sliders by shape name). Text typed in the search box is never sent. The footer's Don't count me switch sets GoatCounter's `skipgc` flag in this browser, so it sends no counting requests. The loader library and the `.glb` files contain no tracking.
 
 ## Credits and licence
 

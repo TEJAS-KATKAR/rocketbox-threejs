@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `examples/fetch-avatars.mjs` downloads the files an example needs from the project site into its avatars folder, checking each sha256 against `index.json`; the example READMEs and error lines point to it and to the `?base=` shortcut ([#99](https://github.com/ch-bas/rocketbox-threejs/issues/99)).
+### Changed
+
+- Demo: the GoatCounter script is pinned to `count.v5.js` with SRI, a Content-Security-Policy limits scripts, connections and images, and the footer names the visit counting with a Don't count me switch that sets `skipgc` ([#93](https://github.com/ch-bas/rocketbox-threejs/issues/93)).
 
 ## [0.2.1] - 2026-12-21
 
