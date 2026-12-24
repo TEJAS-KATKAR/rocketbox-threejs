@@ -43,7 +43,8 @@ const browser = await chromium.launch({
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
 });
 try {
-  const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
+  // Without the page's CSP: its style-src refuses the style tag added below.
+  const page = await browser.newPage({ viewport: { width: 1100, height: 760 }, bypassCSP: true });
   page.on('pageerror', (e) => console.error('page error:', e.message));
   mkdirSync(SHOTS, { recursive: true });
   for (const [name, frames] of STRIPS) {

@@ -15,7 +15,7 @@
 // CHROMIUM_PATH names another Chromium than Playwright's own. Exits 1 when a
 // check fails.
 
-/* global document, window, requestAnimationFrame */
+/* global document, window, requestAnimationFrame, Image */
 
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -251,8 +251,19 @@ try {
       await toggle.check();
       check('the switch sets skipgc', await page.evaluate(() => localStorage.getItem('skipgc')) === 't');
       const counted = await page.evaluate(() => window.visits.length);
+      // The stub above honours skipgc as the real script does; this shows only
+      // that the page itself adds no way of counting around the switch.
       await page.evaluate(() => window.goatcounter.count({ path: 'after-switch' }));
-      check('with the switch on, the counter sends nothing', await page.evaluate(() => window.visits.length) === counted);
+      check('with the switch on, a counter that honours skipgc (the stub) records nothing', await page.evaluate(() => window.visits.length) === counted);
+      // The real script falls back to an image request when sendBeacon refuses.
+      const refused = await page.evaluate(() => new Promise((done) => {
+        const violations = [];
+        document.addEventListener('securitypolicyviolation', (event) => violations.push(event.violatedDirective));
+        const image = new Image();
+        image.onload = image.onerror = () => setTimeout(() => done(violations), 200);
+        image.src = 'https://rocketbox-three.goatcounter.com/count?p=smoke-test';
+      }));
+      check('the page lets the counter fall back to an image request', refused.length === 0, refused.join(', '));
       await toggle.uncheck();
       check('the switch clears skipgc', await page.evaluate(() => localStorage.getItem('skipgc')) === null);
       const picture = page.locator('#picture');
