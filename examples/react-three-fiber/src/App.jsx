@@ -90,17 +90,22 @@ function Person({ template, position, smile, jawOpen, blinkOffset }) {
   return avatar ? <primitive object={avatar.scene} position={position} dispose={null} /> : null;
 }
 
-function People({ smile, jawOpen, onLoadFailures }) {
+function People({ smile, jawOpen, onLoadFailures, onLoadingChange }) {
   const { template: female, failedUrl: femaleFailedUrl } = useAvatarTemplate('Female_Adult_01');
   const { template: male, failedUrl: maleFailedUrl } = useAvatarTemplate('Male_Adult_01');
   useEffect(() => {
     if (female && male) document.body.dataset.ready = 'true';
   }, [female, male]);
-  // The panel lives outside the Canvas, so report the failures up to App.
+  // The panel lives outside the Canvas, so report failures and loading up to App.
   useEffect(() => {
     onLoadFailures([femaleFailedUrl, maleFailedUrl].filter(Boolean));
   }, [femaleFailedUrl, maleFailedUrl, onLoadFailures]);
+  const loading = !(female && male) && !femaleFailedUrl && !maleFailedUrl;
+  useEffect(() => {
+    onLoadingChange(loading);
+  }, [loading, onLoadingChange]);
   useEffect(() => () => onLoadFailures([]), [onLoadFailures]);
+  useEffect(() => () => onLoadingChange(false), [onLoadingChange]);
   return (
     <>
       {female && <Person template={female} position={[-0.85, 0, -0.3]} smile={smile} jawOpen={jawOpen} blinkOffset={0} />}
@@ -165,11 +170,13 @@ export function App() {
   const [jawOpen, setJawOpen] = useState(0.15);
   const [shown, setShown] = useState(true);
   const [loadFailures, setLoadFailures] = useState([]);
+  const [loadingAvatars, setLoadingAvatars] = useState(false);
   const failureLine = loadFailureLine(loadFailures, BASE_PARAM !== null);
   return (
     <>
       <main className="panel">
         <h1>Rocketbox avatars: React Three Fiber</h1>
+        {loadingAvatars && !failureLine && <p role="status">Loading the avatars…</p>}
         <label>
           Smile <input type="range" min="0" max="1" step="0.01" value={smile} onChange={(e) => setSmile(Number(e.target.value))} />
         </label>
@@ -202,7 +209,9 @@ export function App() {
         <hemisphereLight args={['#ffffff', '#40444c', 1.6]} />
         <directionalLight position={[1, 3, 2]} intensity={2.2} />
         <directionalLight position={[-2, 2, -2]} intensity={0.8} />
-        {shown && <People smile={smile} jawOpen={jawOpen} onLoadFailures={setLoadFailures} />}
+        {shown && (
+          <People smile={smile} jawOpen={jawOpen} onLoadFailures={setLoadFailures} onLoadingChange={setLoadingAvatars} />
+        )}
         <Framing />
         <Orbit />
         <Stats />

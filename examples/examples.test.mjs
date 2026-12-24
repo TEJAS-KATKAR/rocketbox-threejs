@@ -440,4 +440,10 @@ test('vite-library: disposing disables the button, removes the canvas and stops 
   assert.match(unmount[0], /renderer\.domElement\.remove\(\);/);
   assert.match(unmount[0], /unmountButton\.disabled = true;/);
   assert.match(main, /if \(disposed\) \{\n\s+mid\.dispose\(\);\n\s+low\.dispose\(\);\n\s+return;\n\s+\}/);
+test('react-three-fiber: the panel shows a status line while the avatars load, hidden by a failure', () => {
+  const app = read('react-three-fiber', 'src', 'App.jsx');
+  assert.match(app, /\{loadingAvatars && !failureLine && <p role="status">Loading the avatars…<\/p>\}/);
+  assert.match(app, /const loading = !\(female && male\) && !femaleFailedUrl && !maleFailedUrl;/);
+  assert.match(app, /onLoadingChange\(loading\)/);
+  assert.match(app, /onLoadingChange\(false\)/);
 });
