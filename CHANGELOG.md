@@ -6,27 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed
-
-- React avatar table example: an empty or blank `fade=` in the address keeps the 0.3 s default instead of turning the crossfade off ([#318](https://github.com/ch-bas/rocketbox-threejs/issues/318)).
-- Demo: clicking the site name while the gallery is showing scrolls back to the top and focuses the gallery heading.
-- Plain HTML and face tracking examples: when three.js cannot be fetched from the CDN, the status line says so instead of "Loading…" for ever ([#284](https://github.com/ch-bas/rocketbox-threejs/issues/284)).
-- Face tracking example: the privacy note and the README name the usage log MediaPipe sends to `odml.pa.googleapis.com` while the camera runs and when it stops, and say what was in it.
-- On short screens the viewer leaves room below the canvas to scroll to the controls ([#35](https://github.com/ch-bas/rocketbox-threejs/issues/35)).
-- Demo: stepping quickly with Previous/Next, the arrow keys or Back no longer downloads every avatar passed. The heading, address and Previous/Next move at once, the download starts after stepping settles (150 ms, longer in a burst), a superseded download is cancelled, and a held arrow key steps once.
-- Demo: the viewer stops drawing while the canvas is off screen or the clip is paused and nothing moves, and draws again when the camera, a slider, the lighting or the face changes ([#91](https://github.com/ch-bas/rocketbox-threejs/issues/91)).
 ### Added
 
-- Copy a viewer link with the avatar, level, animation, paused time, lighting and face sliders ([#44](https://github.com/ch-bas/rocketbox-threejs/issues/44)).
-### Added
+- `AvatarAnimator` can play a clip once and go on to the next with `play(wave, { then: idle })`; the follow-up keeps the first clip's `inPlace`. `pause()` and `resume()` hold and continue playback and crossfades, and the `paused` getter tells which state the animator is in. Thanks to [@kcodweb](https://github.com/kcodweb) ([#340](https://github.com/ch-bas/rocketbox-threejs/pull/340), [#14](https://github.com/ch-bas/rocketbox-threejs/issues/14)).
+- Demo: Copy link copies a link to the avatar on screen with its level, clip, in-place setting, paused frame, lighting and face sliders, and opening it restores them. Thanks to [@linyshdhhcb](https://github.com/linyshdhhcb) ([#342](https://github.com/ch-bas/rocketbox-threejs/pull/342), [#44](https://github.com/ch-bas/rocketbox-threejs/issues/44)).
+- `node examples/fetch-avatars.mjs <example>` downloads the files an example needs from the project site into its folder and checks each sha256 against `index.json`. It refuses a file name that would leave the folder or the site, and for `react-avatar-table` (233 files, about 136 MB, into `out/`) it only adds what is missing: an `out/` that holds a build is left as it is. The example READMEs and error lines point to it and to the `?base=` shortcut. Thanks to [@shiwng](https://github.com/shiwng) ([#337](https://github.com/ch-bas/rocketbox-threejs/pull/337), [#99](https://github.com/ch-bas/rocketbox-threejs/issues/99)).
+- The TypeScript examples in the README, `src/README.md`, `docs/api.md` and the wiki are type-checked against the library on every push and pull request (`node scripts/check-snippets.mjs`). Thanks to [@fazal-bhinder](https://github.com/fazal-bhinder) ([#339](https://github.com/ch-bas/rocketbox-threejs/pull/339), [#265](https://github.com/ch-bas/rocketbox-threejs/issues/265)).
+- React Three Fiber example: a "Loading the avatars…" status line shows below the controls until the people appear, and screen readers hear it. Thanks to [@shiwng](https://github.com/shiwng) ([#332](https://github.com/ch-bas/rocketbox-threejs/pull/332), [#287](https://github.com/ch-bas/rocketbox-threejs/issues/287)).
+- Face tracking example: the fake input can be stopped again from its button, which reads "Stop fake input" while it runs. Thanks to [@shiwng](https://github.com/shiwng) ([#333](https://github.com/ch-bas/rocketbox-threejs/pull/333), [#300](https://github.com/ch-bas/rocketbox-threejs/issues/300)).
 
-- `examples/fetch-avatars.mjs` downloads the files an example needs from the project site into its avatars folder, checking each sha256 against `index.json`; the example READMEs and error lines point to it and to the `?base=` shortcut ([#99](https://github.com/ch-bas/rocketbox-threejs/issues/99)).
 ### Changed
 
-- Demo: the GoatCounter script is pinned to `count.v5.js` with SRI, a Content-Security-Policy limits scripts, connections and images, and the footer names the visit counting with a Don't count me switch that sets `skipgc` ([#93](https://github.com/ch-bas/rocketbox-threejs/issues/93)).
-### Added
+- Demo: the viewer stops drawing while the canvas is off screen, or while the clip is paused and nothing moves, and draws again when the camera, a slider, the lighting or the face changes. Thanks to [@shiwng](https://github.com/shiwng) ([#336](https://github.com/ch-bas/rocketbox-threejs/pull/336), [#91](https://github.com/ch-bas/rocketbox-threejs/issues/91)).
+- Demo: stepping quickly with Previous/Next, the arrow keys or Back no longer downloads every avatar passed. The heading, address and Previous/Next move at once, the download starts after stepping settles (150 ms, longer in a burst), a superseded download is cancelled, and a held arrow key steps once. Thanks to [@fatherbolt](https://github.com/fatherbolt) ([#334](https://github.com/ch-bas/rocketbox-threejs/pull/334), [#89](https://github.com/ch-bas/rocketbox-threejs/issues/89)).
+- Demo: the visit counter script is pinned to `count.v5.js` with an integrity hash, a Content-Security-Policy limits scripts, connections and images, and the footer says that visits are counted, with a "Don't count me" switch. Thanks to [@shiwng](https://github.com/shiwng) ([#338](https://github.com/ch-bas/rocketbox-threejs/pull/338), [#93](https://github.com/ch-bas/rocketbox-threejs/issues/93)).
+- Face tracking example: the privacy note and the README name the usage log MediaPipe sends to `odml.pa.googleapis.com` while the camera runs and when it stops, and say what it is built from. Thanks to [@tolgacodes-dev](https://github.com/tolgacodes-dev) ([#335](https://github.com/ch-bas/rocketbox-threejs/pull/335), [#97](https://github.com/ch-bas/rocketbox-threejs/issues/97)).
+- Line endings are pinned to LF with a `.gitattributes`, so lint and the tests pass on a Windows checkout; a clone made before it needs a fresh checkout to lose its CRLF files. Thanks to [@olaf6630](https://github.com/olaf6630) ([#326](https://github.com/ch-bas/rocketbox-threejs/pull/326), [#321](https://github.com/ch-bas/rocketbox-threejs/issues/321)).
 
-- `AvatarAnimator` can play a clip once and switch to the next with `play(wave, { then: idle })`. Use `pause()` and `resume()` to hold and continue playback and crossfades.
+### Fixed
+
+- Demo: on short screens (landscape phones, 200 % zoom) the viewer leaves a strip of the panel below the canvas, so the controls can be scrolled to. Thanks to [@linyshdhhcb](https://github.com/linyshdhhcb) ([#341](https://github.com/ch-bas/rocketbox-threejs/pull/341), [#35](https://github.com/ch-bas/rocketbox-threejs/issues/35)).
+- Demo: clicking the site name while the gallery is showing scrolls back to the top and focuses the gallery heading. Thanks to [@shiwng](https://github.com/shiwng) ([#327](https://github.com/ch-bas/rocketbox-threejs/pull/327), [#283](https://github.com/ch-bas/rocketbox-threejs/issues/283)).
+- Demo: under forced colours the menus in the filters and the viewer show their arrow again. Thanks to [@shiwng](https://github.com/shiwng) ([#328](https://github.com/ch-bas/rocketbox-threejs/pull/328), [#291](https://github.com/ch-bas/rocketbox-threejs/issues/291)).
+- Plain HTML and face tracking examples: when three.js cannot be fetched from the CDN, the status line says so instead of "Loading…" for ever. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#324](https://github.com/ch-bas/rocketbox-threejs/pull/324), [#284](https://github.com/ch-bas/rocketbox-threejs/issues/284)).
+- Avatar table example: an empty or blank `fade=` in the address keeps the 0.3 s default instead of turning the crossfade off. Thanks to [@ezherulutas](https://github.com/ezherulutas) ([#323](https://github.com/ch-bas/rocketbox-threejs/pull/323), [#318](https://github.com/ch-bas/rocketbox-threejs/issues/318)).
+- Avatar table example: the Talk button keeps its name while the avatar talks, so a screen reader says "Talk, pressed", and the button no longer changes width. Thanks to [@shiwng](https://github.com/shiwng) ([#330](https://github.com/ch-bas/rocketbox-threejs/pull/330), [#319](https://github.com/ch-bas/rocketbox-threejs/issues/319)).
+- Vite example: the crowd status line is announced to screen readers and is written only when its text changes, not every frame. Thanks to [@shiwng](https://github.com/shiwng) ([#329](https://github.com/ch-bas/rocketbox-threejs/pull/329), [#317](https://github.com/ch-bas/rocketbox-threejs/issues/317)).
+- Vite example: after Dispose everything the button is disabled, the canvas is removed and the page no longer reacts to a resize. Thanks to [@shiwng](https://github.com/shiwng) ([#331](https://github.com/ch-bas/rocketbox-threejs/pull/331), [#286](https://github.com/ch-bas/rocketbox-threejs/issues/286)).
 
 ## [0.2.1] - 2026-12-21
 
