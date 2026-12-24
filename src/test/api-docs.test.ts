@@ -90,13 +90,13 @@ function publicExports(): string[] {
  * in a TypeScript block (a signature, an interface, a `new X(…)` constructor).
  * A name that only appears in the import block or in prose does not count.
  */
-function documentedNames(): Set<string> {
+function documentedNames(md: string = apiMd): Set<string> {
   const names = new Set<string>();
-  for (const line of apiMd.split('\n')) {
+  for (const line of md.split(/\r?\n/)) {
     if (!line.startsWith('#')) continue;
     for (const match of line.matchAll(/[A-Za-z_$][\w$]*/g)) names.add(match[0]);
   }
-  for (const block of apiMd.matchAll(/```ts\n([\s\S]*?)```/g)) {
+  for (const block of md.matchAll(/```ts\r?\n([\s\S]*?)```/g)) {
     for (const match of block[1]!.matchAll(
       /^(?:export\s+)?(?:declare\s+)?(?:async\s+)?(?:function|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/gm,
     )) {
@@ -116,5 +116,13 @@ describe('docs/api.md', () => {
     const documented = documentedNames();
     const missing = exports.filter((name) => !documented.has(name));
     expect(missing, 'exports with no heading or declaration in docs/api.md').toEqual([]);
+  });
+
+  it('handles CRLF line endings in docs/api.md', () => {
+    const exports = publicExports();
+    const crlfMd = apiMd.replace(/\r?\n/g, '\r\n');
+    const documented = documentedNames(crlfMd);
+    const missing = exports.filter((name) => !documented.has(name));
+    expect(missing, 'exports missing when docs/api.md uses CRLF line endings').toEqual([]);
   });
 });
