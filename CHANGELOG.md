@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - React avatar table example: an empty or blank `fade=` in the address keeps the 0.3 s default instead of turning the crossfade off ([#318](https://github.com/ch-bas/rocketbox-threejs/issues/318)).
+- Demo: clicking the site name while the gallery is showing scrolls back to the top and focuses the gallery heading.
 
 ## [0.2.1] - 2026-12-21
 

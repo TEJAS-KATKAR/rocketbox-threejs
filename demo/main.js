@@ -526,7 +526,12 @@ async function init() {
     $(id).addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      if (document.body.dataset.view !== 'gallery') navigate(location.pathname);
+      if (document.body.dataset.view !== 'gallery') {
+        navigate(location.pathname);
+        return;
+      }
+      window.scrollTo(0, 0);
+      $('gallery-title').focus({ preventScroll: true });
     });
   }
   // The Examples links (header and intro): the examples view, without a reload.
