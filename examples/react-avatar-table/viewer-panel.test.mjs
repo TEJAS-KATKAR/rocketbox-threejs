@@ -134,3 +134,14 @@ for (const selected of TABS) {
     }
   });
 }
+
+
+test('Talk keeps its name while the avatar talks and aria-pressed carries the state', () => {
+  for (const talking of [false, true]) {
+    const html = renderToStaticMarkup(createElement(ViewerPanel, { ...baseProps('animation'), talking }));
+    const button = html.match(/<button\b[^>]*id="talk"[^>]*>[\s\S]*?<\/button>/);
+    assert.ok(button, 'Talk button was not found');
+    assert.match(button[0], new RegExp(`aria-pressed="${talking}"`));
+    assert.match(button[0], />Talk<\/button>$/);
+  }
+});

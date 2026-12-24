@@ -146,7 +146,7 @@ export function ViewerPanel(p: PanelProps) {
             disabled={!p.canTalk}
             onClick={p.onTalk}
           >
-            {p.talking ? 'Stop talking' : 'Talk'}
+            Talk
           </button>
           <button type="button" className="btn btn-toggle" id="rotate" aria-pressed={p.autoRotate} onClick={p.onAutoRotate}>
             Auto-rotate
