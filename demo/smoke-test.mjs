@@ -146,6 +146,21 @@ try {
     (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
   );
   const page = await context.newPage();
+  // Count WebGL draw calls for the render-loop checks (#91).
+  await page.addInitScript(() => {
+    window.__drawCalls = 0;
+    for (const proto of [window.WebGLRenderingContext?.prototype, window.WebGL2RenderingContext?.prototype]) {
+      if (!proto) continue;
+      for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+        const original = proto[name];
+        if (!original) continue;
+        proto[name] = function (...args) {
+          window.__drawCalls += 1;
+          return original.apply(this, args);
+        };
+      }
+    }
+  });
   page.on('console', (m) => {
     if (m.type() === 'error') fail(`console error: ${m.text()}`);
   });
@@ -454,6 +469,69 @@ try {
     await button.click();
     const on = await held();
     check('the Props switch gives them back', (await button.getAttribute('aria-pressed')) === 'true' && on === before, on);
+  }
+
+  // The render loop stops when nothing moves or the canvas is off screen,
+  // and draws again on demand (#91).
+  if (opened) {
+    const draws = () => page.evaluate(() => window.__drawCalls);
+    const countDraws = async (ms) => {
+      const before = await draws();
+      await page.waitForTimeout(ms);
+      return (await draws()) - before;
+    };
+    const drawsDuring = async (action, ms = 200) => {
+      const before = await draws();
+      await action();
+      await page.waitForTimeout(ms);
+      return (await draws()) - before;
+    };
+    const shot = () => page.locator('#scene').screenshot();
+    await page.locator('#anim-pause').click();
+    await page.waitForTimeout(500);
+    const paused = await countDraws(600);
+    check('paused with nothing moving, the viewer draws nothing', paused === 0, `${paused} draw calls in 600 ms`);
+
+    const dark = await shot();
+    const lit = await drawsDuring(() => page.locator('#lighting').selectOption('warm'));
+    check('a lighting change draws while paused', lit > 0 && !dark.equals(await shot()), `${lit} draw calls`);
+    await page.locator('#lighting').selectOption('studio');
+    await page.waitForTimeout(100);
+
+    const still = await shot();
+    const slid = await drawsDuring(() => page.locator('#m-AK_25_JawOpen').fill('0.2'));
+    check('a face slider draws while paused', slid > 0 && !still.equals(await shot()), `${slid} draw calls`);
+    await page.locator('#m-AK_25_JawOpen').fill('0');
+    await page.waitForTimeout(100);
+
+    await page.locator('#scene').scrollIntoViewIfNeeded();
+    const box = await page.locator('#scene').boundingBox();
+    const beforeOrbit = await shot();
+    const orbit = await drawsDuring(async () => {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, { steps: 4 });
+      await page.mouse.up();
+    });
+    check('orbiting draws while paused', orbit > 0 && !beforeOrbit.equals(await shot()), `${orbit} draw calls`);
+
+    await page.locator('#anim-pause').click();
+    await page.waitForTimeout(150);
+    const playing = await countDraws(600);
+    check('playing draws every frame', playing > 0, `${playing} draw calls in 600 ms`);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const offscreen = await countDraws(600);
+    check('off screen, the viewer draws nothing', offscreen === 0, `${offscreen} draw calls in 600 ms`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    const back = await countDraws(600);
+    check('back on screen, the viewer draws again', back > 0, `${back} draw calls in 600 ms`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(200);
   }
 
   // The fixture starts at mid and also has low. Leave the plain example
