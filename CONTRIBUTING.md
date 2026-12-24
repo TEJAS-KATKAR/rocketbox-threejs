@@ -153,11 +153,11 @@ External links are checked every Monday (`.github/workflows/external-links.yml`)
 ### The code in the docs
 
 ```bash
-node scripts/check-snippets.mjs             # the TypeScript in the README, docs/api.md and the wiki
+node scripts/check-snippets.mjs             # the TypeScript in the README, src/README.md, docs/api.md and the wiki
 node --test scripts/check-snippets.test.mjs # the check's own tests
 ```
 
-This one needs the root install. It type-checks each `ts` block, and each `js` block that imports from `rocketbox-threejs`, against `src/lib/` and three's types, and prints each error as `file:line: what is wrong`. CI runs it on every push and pull request.
+This one needs the root install. It type-checks each `ts` (or `typescript`) block, and each `js` (or `javascript`) block that imports from `rocketbox-threejs`, against `src/lib/` and three's types, and prints each error as `file:line: what is wrong`. CI runs it on every push and pull request.
 
 An example may use every export of the library, and names such as `scene`, `camera`, `renderer` and `avatar`, without an import; the full list is `GLOBALS` in the script. For a block that is not meant to compile, say why on the line above it: `<!-- snippet: skip: the reason -->`.
 

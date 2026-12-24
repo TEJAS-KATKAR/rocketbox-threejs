@@ -31,6 +31,8 @@ node --test 'scripts/*.test.mjs'
 
 # any Markdown file
 node scripts/check-docs.mjs
+
+# any Markdown file, and src/lib/ (the examples in the docs are type-checked against it)
 node scripts/check-snippets.mjs
 ```
 

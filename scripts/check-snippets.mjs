@@ -3,9 +3,9 @@
 //
 //   node scripts/check-snippets.mjs      needs the root install (npm install)
 //
-// It takes each `ts` block, and each `js` block that imports from
-// rocketbox-threejs, of README.md, src/README.md, docs/api.md and
-// docs/wiki/*.md, and checks them all in one run of the compiler:
+// It takes each `ts` (or `typescript`) block, and each `js` (or `javascript`)
+// block that imports from rocketbox-threejs, of README.md, src/README.md,
+// docs/api.md and docs/wiki/*.md, and checks them all in one run of the compiler:
 //   - an example is a module of its own. Every export of the library, and the
 //     names in GLOBALS below, are there without an import, because the text
 //     around an example often says where they come from. What an example
@@ -88,6 +88,10 @@ const OPTIONS = {
   types: [],
 };
 
+/** The tags of the blocks to check; a JavaScript one only when it imports the library. */
+const TS = new Set(['ts', 'typescript']);
+const JS = new Set(['js', 'javascript']);
+
 const parse = (code) => ts.createSourceFile('block.ts', code, ts.ScriptTarget.ES2022);
 
 /** Whether every statement only declares something, with no value or body. */
@@ -135,7 +139,7 @@ export function checkSnippets(docs) {
   for (const [file, text] of Object.entries(docs)) {
     const lines = text.split(/\r?\n/);
     for (const { lang, text: code, line } of parseMarkdown(text).codeBlocks) {
-      if (lang !== 'ts' && !(lang === 'js' && /from 'rocketbox-threejs'/.test(code))) continue;
+      if (!TS.has(lang) && !(JS.has(lang) && /from ['"]rocketbox-threejs['"]/.test(code))) continue;
       const marker = /^\s*<!--\s*snippet:\s*skip\b:?(.*)-->\s*$/.exec(lines[line - 2] ?? '');
       if (!marker) sources.set(path.join(SNIPPETS, `${sources.size}.ts`), { code: moduleFor(code), file, line });
       else if (marker[1].trim() === '') findings.push({ file, line: line - 1, message: 'say why the block is skipped: <!-- snippet: skip: the reason -->' });

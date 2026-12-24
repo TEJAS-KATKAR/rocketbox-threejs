@@ -55,6 +55,14 @@ test('checks a js block only when it imports the library, and no other language'
   assert.equal(check(block("import { nope } from 'rocketbox-threejs';", { lang: 'js' })).length, 1);
 });
 
+test('takes the long language names, and an import in double quotes', () => {
+  assert.match(check(block('nope();', { lang: 'typescript' })).join('\n'), /^docs\/a\.md:6: Cannot find name 'nope'/);
+  assert.equal(check(block('import { nope } from "rocketbox-threejs";', { lang: 'js' })).length, 1);
+  assert.equal(check(block("import { nope } from 'rocketbox-threejs';", { lang: 'javascript' })).length, 1);
+  assert.equal(check(block('import { nope } from "rocketbox-threejs";', { lang: 'javascript' })).length, 1);
+  assert.deepEqual(check(block('nope();', { lang: 'javascript' })), []);
+});
+
 test('a skipped block is listed with its reason, and needs one', () => {
   const skip = (marker) => checkSnippets({ 'docs/a.md': block('nope();', { above: marker }) });
   assert.deepEqual(skip('<!-- snippet: skip: only a sketch -->'), { findings: [], skipped: [{ file: 'docs/a.md', line: 5, reason: 'only a sketch' }], checked: 0 });
