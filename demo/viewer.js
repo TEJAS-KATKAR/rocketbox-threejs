@@ -924,6 +924,8 @@ export function createViewer({ avatars, navigate, viewerHref }) {
   }
   // Build a snapshot only on request. Never push slider changes into browser history.
   function shareUrl() {
+    landFade(); // a fade under way: the link carries the face it ends on
+    const short = (n) => String(Number(n.toFixed(3)));
     const url = new URL(viewerHref(current.record.id, current.lod), location.href);
     const query = url.searchParams;
     query.set('lod', current.lod);
@@ -933,11 +935,11 @@ export function createViewer({ avatars, navigate, viewerHref }) {
     if (current.animator?.current) {
       query.set('anim', anim.clip);
       query.set('inplace', String(anim.inPlace));
-      if (anim.paused) query.set('animTime', String(current.animator.current.time));
+      if (anim.paused) query.set('animTime', short(current.animator.current.time));
     }
     for (const name of morphNames) {
-      const weight = weights.get(name);
-      if (weight) query.set(name, String(weight));
+      const weight = short(weights.get(name) ?? 0);
+      if (weight !== '0') query.set(name, weight);
     }
     return url.href;
   }
@@ -945,8 +947,12 @@ export function createViewer({ avatars, navigate, viewerHref }) {
   let linkTimer = 0;
   function resetLink() {
     clearTimeout(linkTimer);
-    $('copy-link').textContent = 'Copy link';
-    $('share-url').hidden = true;
+    const button = $('copy-link');
+    const field = $('share-url');
+    // only a changed label is written: the same text again can be read out again
+    if (button.textContent !== 'Copy link') button.textContent = 'Copy link';
+    if (document.activeElement === field && !button.disabled) button.focus({ preventScroll: true });
+    field.hidden = true;
   }
   $('copy-link').addEventListener('click', async () => {
     const url = shareUrl();
@@ -964,6 +970,9 @@ export function createViewer({ avatars, navigate, viewerHref }) {
       field.hidden = false;
       field.focus();
       field.select();
+      // the other Copy button's hint, for as long: after it the link may be out of date
+      $('copy-link').textContent = copyFallbackHint(navigator);
+      linkTimer = setTimeout(resetLink, COPY_FALLBACK_RESET_MS);
     }
   });
 
@@ -1027,6 +1036,7 @@ export function createViewer({ avatars, navigate, viewerHref }) {
         setLoading(null);
         $('error').hidden = true;
         $('picture').disabled = interrupted;
+        $('copy-link').disabled = false;
         document.body.dataset.ready = record.id;
         return;
       }

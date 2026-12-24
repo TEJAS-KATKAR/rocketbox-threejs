@@ -191,7 +191,8 @@ try {
     if (m.type() === 'error') fail(`console error: ${m.text()}`);
   });
   page.on('pageerror', (e) => fail(`page error: ${e.message}`));
-  page.on('requestfailed', (r) => fail(`request failed: ${r.url()} (${r.failure()?.errorText ?? 'no reason given'})`));
+  let cancelling = false; // a download the test has the viewer give up
+  page.on('requestfailed', (r) => (cancelling && r.failure()?.errorText === 'net::ERR_ABORTED') || fail(`request failed: ${r.url()} (${r.failure()?.errorText ?? 'no reason given'})`));
   page.on('response', (r) => {
     if (r.status() >= 400) fail(`request refused: ${r.url()} (HTTP ${r.status()})`);
   });
@@ -874,6 +875,8 @@ try {
     await page.selectOption('#lighting', 'dusk');
     await page.locator('#m-AK_25_JawOpen').fill('0.4');
     await page.locator('#copy-link').click();
+    check('Copy link says "Copied" on the button itself, which is no live region',
+      await page.locator('#copy-link').textContent() === 'Copied' && await page.locator('#copy-link').getAttribute('aria-live') === null);
     const link = new URL(await page.evaluate(() => window.copiedLink));
     check('the share link only includes the selected face weights and viewer settings',
       !link.searchParams.has('unrelated') && link.searchParams.get('AK_25_JawOpen') === '0.4' &&
@@ -893,6 +896,70 @@ try {
     const fallback = new URL(await page.inputValue('#share-url'));
     check('without clipboard access the selectable link preserves motion without freezing playback',
       await page.locator('#share-url').isVisible() && !fallback.searchParams.has('animTime') && fallback.searchParams.get('inplace') === 'false');
+
+    // The field is offered with the same hint, and for as long, as the other
+    // Copy button's fallback; then it goes, so it cannot show an old link.
+    const offer = await page.evaluate(() => {
+      const button = document.getElementById('copy-link');
+      const field = document.getElementById('share-url');
+      const timers = [];
+      const setTimeout = window.setTimeout;
+      window.setTimeout = (fn, ms) => timers.push({ fn, ms });
+      try {
+        button.click();
+      } finally {
+        window.setTimeout = setTimeout;
+      }
+      const shown = { label: button.textContent, visible: !field.hidden, focused: document.activeElement === field, delay: timers.at(-1)?.ms ?? null };
+      timers.at(-1)?.fn();
+      return { ...shown, after: { label: button.textContent, visible: !field.hidden, focused: document.activeElement === button } };
+    });
+    check('the link field comes with a "Press Cmd+C" or "Press Ctrl+C" hint, for at least 4 s',
+      /^Press (Cmd|Ctrl)\+C$/.test(offer.label) && offer.visible && offer.focused && offer.delay >= 4000, JSON.stringify(offer));
+    check('then the field goes and the button takes the focus back',
+      offer.after.label === 'Copy link' && !offer.after.visible && offer.after.focused, JSON.stringify(offer.after));
+
+    // Paused at whatever frame, and copied while an expression still fades
+    // in: the link has the face the fade ends on, in short numbers.
+    await page.waitForTimeout(300);
+    await page.locator('#anim-pause').click();
+    const settings = new URL(await page.evaluate(() => {
+      const picker = document.getElementById('expression');
+      picker.value = 'happy';
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('copy-link').click();
+      return document.getElementById('share-url').value;
+    })).searchParams;
+    const numbers = [...settings].filter(([name]) => name === 'animTime' || name.startsWith('AK_'));
+    check('a link copied during an expression fade carries the whole expression, in numbers of at most three decimals',
+      settings.has('animTime') && settings.get('AK_44_MouthSmileLeft') === '1' && numbers.every(([, value]) => /^\d+(\.\d{1,3})?$/.test(value)),
+      JSON.stringify(numbers));
+
+    // Stepping on and straight back while the next avatar still downloads
+    // leaves the avatar on screen as it was, Copy link included.
+    if (cards.length > 1) {
+      let release;
+      const held = new Promise((resolve) => { release = resolve; });
+      const hold = async (route) => {
+        await held;
+        await route.continue().catch(() => {});
+      };
+      await page.route('**/*.glb', hold);
+      cancelling = true;
+      try {
+        await page.locator('#next').click();
+        await page.waitForRequest('**/*.glb', { timeout: TIMEOUT });
+        const during = await page.locator('#copy-link').isDisabled();
+        await page.locator('#prev').click();
+        await page.waitForFunction((n) => document.body.dataset.ready === n, id, { timeout: TIMEOUT });
+        check('stepping back to the avatar on screen enables Copy link again', during && await page.locator('#copy-link').isEnabled(), `disabled while loading: ${during}`);
+      } finally {
+        release();
+        await page.unroute('**/*.glb', hold);
+        await page.waitForTimeout(250);
+        cancelling = false;
+      }
+    }
   }
 
   // a late console message or request still counts
