@@ -179,7 +179,7 @@ Each starts the demo on a free port; `DEMO_URL=http://localhost:5173/` uses a se
 
 ## Code style
 
-- ESLint and Prettier settings are in `eslint.config.mjs`, `.prettierrc.json` and `.editorconfig`. Prettier formats only `src/`; keep the hand formatting of the pipeline, demo, script and example files you touch, and do not reformat a whole file.
+- ESLint and Prettier settings are in `eslint.config.mjs`, `.prettierrc.json` and `.editorconfig`. Prettier formats only `src/`; keep the hand formatting of the pipeline, demo, script and example files you touch, and do not reformat a whole file. Line endings are LF, pinned by `.gitattributes`; a Windows clone made before that file was added needs a fresh checkout to lose its CRLF files.
 - Plain, precise English in comments and docs. Measured numbers over adjectives.
 
 ## Workflows, shell scripts and labels
