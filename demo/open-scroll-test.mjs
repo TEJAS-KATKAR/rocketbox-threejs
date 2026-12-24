@@ -11,6 +11,8 @@
 //   also when it was scrolled a moment before, and without focus on a card
 //   that is far off screen;
 // - "All avatars" and Escape land on the card as well;
+// - on the gallery, the site name scrolls to the top and focuses the heading,
+//   and a Cmd or Ctrl click on it does not;
 // - when the history cannot be written, a card opens by a page load.
 //
 //   npm run demo:test:scroll                    starts Vite on a free port itself
@@ -285,6 +287,30 @@ async function run(size) {
   await settle();
   const searchActive = await page.evaluate(() => document.activeElement?.id === 'q' && document.body.dataset.view === 'gallery');
   check(size, 'Escape inside the search box is left to the field', searchActive, { searchActive });
+
+  // The site name, on the gallery itself: a Cmd or Ctrl click is the browser's
+  // (a new tab) and leaves the page where it is; a plain click goes to the top
+  // of the gallery, with focus on its heading.
+  const scrolled = await page.evaluate(() => {
+    window.scrollTo(0, 600);
+    return Math.round(window.scrollY);
+  });
+  // (By its coordinates: a locator click scrolls the page itself on the way to a sticky link.)
+  const name = await page.locator('#home-link').boundingBox();
+  const clickName = () => page.mouse.click(name.x + name.width / 2, name.y + name.height / 2);
+  const tab = context.waitForEvent('page', { timeout: 3000 }).catch(() => null);
+  await page.keyboard.down('ControlOrMeta');
+  await clickName();
+  await page.keyboard.up('ControlOrMeta');
+  await (await tab)?.close();
+  await settle();
+  s = await state();
+  check(size, 'a Cmd or Ctrl click on the site name does not scroll the gallery', scrolled > 300 && s.y === scrolled && s.focus !== 'gallery-title', { ...s, scrolled });
+  await clickName();
+  await settle();
+  s = await state();
+  const shown = await page.evaluate(() => document.body.dataset.view);
+  check(size, 'a click on the site name in the gallery scrolls to the top and focuses the heading', shown === 'gallery' && s.y === 0 && s.focus === 'gallery-title', { ...s, shown });
 
   await context.close();
 }
