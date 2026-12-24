@@ -203,6 +203,11 @@ try {
       check('Save picture is hidden on phones while loading', await picture.isDisabled() && await picture.isHidden());
       await page.setViewportSize({ width: 421, height: 740 });
       check('Save picture stays visible on wider screens while loading', await picture.isVisible());
+      for (const [width, height] of [[844, 390], [667, 375], [720, 450]]) {
+        await page.setViewportSize({ width, height });
+        const panel = await page.locator('#viewer .panel').boundingBox();
+        check(`${width} × ${height}: leave room to scroll outside the canvas`, height - panel.y >= 64, panel.y);
+      }
       await page.locator('#home-link').click();
       await page.waitForFunction(() => document.body.dataset.view === 'gallery');
       check('returning to the gallery while a direct-linked model loads keeps the interactive chrome',

@@ -358,7 +358,8 @@ body[data-ready=""] .stats { visibility: hidden; }
 
 @media (max-width: 860px) {
   #viewer { display: block; height: auto; }
-  .stage { height: 62vh; height: 62svh; min-height: 340px; }
+  /* Leave a strip of the panel for scrolling: the canvas captures touch and wheel input. */
+  .stage { height: 62vh; height: 62svh; min-height: min(340px, 65vh); min-height: min(340px, 65svh); }
   .panel { border-left: 0; border-top: 1px solid var(--border); overflow: visible; padding: 16px; }
 }
 
