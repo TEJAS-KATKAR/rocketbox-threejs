@@ -11,8 +11,10 @@
 // For each, it loads the page with the fixture avatars (demo/fixture/), waits
 // for the crowd, and fails on a console error, a page error, a failed or
 // refused request, an empty canvas, a crowd that does not move between two
-// frames (the animator, skinning and the bounds the culling reads), or GPU
-// geometry left after "Dispose everything".
+// frames (the animator, skinning and the bounds the culling reads), GPU
+// geometry left after "Dispose everything", or a page that is not at rest
+// after it: the button still enabled, the canvas still there, or a window
+// resize that logs something or still reaches the canvas.
 //
 //   cd examples/vite-library && npm run build:source && node smoke-test.mjs
 //
@@ -116,7 +118,9 @@ async function run(browser, site, mode) {
   );
   const page = await context.newPage();
   const label = (what) => `${mode}: ${what}`;
+  const logged = [];
   page.on('console', (m) => {
+    logged.push(`${m.type()}: ${m.text()}`);
     if (m.type() === 'error') fail(label(`console error: ${m.text()}`));
   });
   page.on('pageerror', (e) => fail(label(`page error: ${e.message}`)));
@@ -163,6 +167,8 @@ async function run(browser, site, mode) {
     if (shots) await page.screenshot({ path: join(shots, `${mode}.png`) });
 
     await page.locator('#panel').evaluate((panel) => (panel.style.visibility = ''));
+    // Kept to see, once it is off the page, whether a resize still reaches it.
+    await page.evaluate(() => (window.__canvas = document.querySelector('canvas')));
     await page.locator('#unmount').click();
     const after = await page.evaluate(() => window.__exampleInfo);
     // WebGPURenderer (three r187) counts one geometry of its own from its
@@ -172,6 +178,30 @@ async function run(browser, site, mode) {
       label(`dispose frees every geometry (the renderer's own ${own} left)`),
       after.disposed === true && after.geometries === own,
       JSON.stringify(after),
+    );
+    // The page at rest after the button, also a moment later and after a resize.
+    const rest = () =>
+      page.evaluate(() => ({
+        buttonDisabled: document.querySelector('#unmount').disabled,
+        canvases: document.querySelectorAll('canvas').length,
+        canvasSize: `${window.__canvas.width}x${window.__canvas.height}`,
+        status: document.querySelector('#status').textContent,
+        info: JSON.stringify(window.__exampleInfo),
+      }));
+    await page.waitForTimeout(100);
+    const disposed = await rest();
+    check(label('the dispose button is disabled'), disposed.buttonDisabled === true);
+    check(label('the canvas is gone'), disposed.canvases === 0, `${disposed.canvases} left`);
+    logged.length = 0;
+    await page.setViewportSize({ width: 700, height: 500 });
+    await page.waitForFunction(() => window.innerWidth === 700);
+    await page.waitForTimeout(200);
+    const resized = await rest();
+    check(label('a resize after dispose logs nothing'), logged.length === 0, logged.join('; '));
+    check(
+      label('a resize after dispose changes nothing'),
+      JSON.stringify(resized) === JSON.stringify(disposed),
+      `${JSON.stringify(disposed)} became ${JSON.stringify(resized)}`,
     );
     summary.push(
       `| ${mode} | ${info.renderer} | ${gpuApi ? 'yes' : 'no'} | ${verdict.colours} | ${(moved * 100).toFixed(2)}% | ${info.geometries} to ${after.geometries} |`,
