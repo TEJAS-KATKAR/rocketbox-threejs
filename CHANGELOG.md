@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- React avatar table example: an empty or blank `fade=` in the address keeps the 0.3 s default instead of turning the crossfade off ([#318](https://github.com/ch-bas/rocketbox-threejs/issues/318)).
+
 ## [0.2.1] - 2026-12-21
 
 Fixes to the library, the demo and the examples, nearly all from outside contributors: `setMorph` refuses a weight that is not a number, importing the package no longer compiles the meshopt decoder, the demo recovers from a failed load and a lost WebGL context, and the demo and the avatar table example are easier to use with the keyboard and a screen reader.

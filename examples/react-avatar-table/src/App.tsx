@@ -36,7 +36,9 @@ const firstWeights = () => {
   }
   return map;
 };
-const askedFade = Number(params.get('fade'));
+// An empty value is no choice: Number('') is 0, which is the "None" crossfade.
+const fadeText = params.get('fade')?.trim() ?? '';
+const askedFade = fadeText === '' ? NaN : Number(fadeText);
 
 export function App() {
   const [rows, setRows] = useState<AvatarRow[]>([]);
@@ -60,7 +62,7 @@ export function App() {
     loop: true,
     inPlace: params.has('inplace') ? !paramOff(params.get('inplace')) : true,
     paused: false,
-    fade: FADES.some((f) => f.value === askedFade) && params.has('fade') ? askedFade : 0.3,
+    fade: FADES.some((f) => f.value === askedFade) ? askedFade : 0.3,
   }));
   const animRef = useRef(anim);
   animRef.current = anim;
