@@ -285,6 +285,21 @@ test('react-three-fiber: a failed load names the URL tried and the ?base= shortc
   assert.doesNotMatch(withBase, /Add \?base=/);
 });
 
+test('face-tracking: both privacy notes name every host the camera start contacts', () => {
+  // Regression for #97: MediaPipe itself sends a usage log to
+  // odml.pa.googleapis.com, and both notes listed only the two downloads.
+  const page = read('face-tracking', 'index.html').match(/<p id="privacy">([\s\S]*?)<\/p>/)[1];
+  const readme = read('face-tracking', 'README.md').match(/^## Privacy\n([\s\S]*?)^## /m)[1];
+  for (const note of [page, readme]) {
+    assert.match(note, /jsDelivr/);
+    assert.match(note, /Google's storage/);
+    assert.match(note, /usage log[\s\S]*odml\.pa\.googleapis\.com/);
+  }
+  // What the log held was read with one version of the library: look again when it changes.
+  const version = read('face-tracking', 'main.js').match(/MEDIAPIPE_VERSION = '([^']+)'/)[1];
+  assert.ok(readme.includes(`\`${version}\``), `the README does not say what MediaPipe ${version} sends`);
+});
+
 test('the plain examples join ?base= URLs like joinAssetUrl: query wins over the file name', () => {
   // Regression for #241: building the URL by hand put a ?v=2 query between the folder and the file.
   for (const example of ['plain-html/index.html', 'face-tracking/main.js']) {

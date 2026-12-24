@@ -10,6 +10,8 @@ No build step: three.js comes from a CDN through an import map, and MediaPipe (`
 
 The camera starts only when you press **Start camera**. The video stays on the device: MediaPipe runs in the page (WebAssembly and WebGL), and no frame is uploaded or stored. Starting the camera downloads MediaPipe's code from jsDelivr and its face model from Google's storage (`storage.googleapis.com/mediapipe-models/…`); those requests carry no video.
 
+MediaPipe itself also sends a usage log to Google (`POST https://odml.pa.googleapis.com/v1/log`): about once a minute while the camera runs, and once more when you stop it. In two runs (8 s and 150 s, headless Chromium 160 on macOS with its fake camera device) the body was 90 to 206 bytes. It held MediaPipe's version (`1.4.0`), the platform (macOS, web), the task and its running mode, timings and frame counts, and no image, face landmarks or blendshape scores. `@mediapipe/tasks-vision` 1.4.0 has no option to turn the log off. Google describes these metrics in [MediaPipe's privacy notice](https://developers.google.com/edge/mediapipe/solutions/privacy).
+
 ## Try it without a camera
 
 **Try without a camera** (or `?fake` on the URL) feeds sine-wave blendshapes and a swaying head through the same mapping and smoothing, in MediaPipe's output shape.
