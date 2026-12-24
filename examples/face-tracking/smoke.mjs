@@ -112,6 +112,25 @@ try {
   if (process.env.FACE_SMOKE_SHOTS) {
     await page.screenshot({ path: resolve(process.env.FACE_SMOKE_SHOTS, 'fake-input-wins.png') });
   }
+
+  // Stopping must leave the button ready to start again: a second round, and
+  // the same after the camera took over from the fake input.
+  const fake = page.locator('#fake');
+  await fake.click();
+  assert.equal(await status.textContent(), noCamera, 'the fake input starts a second time after it was stopped');
+  assert.equal(await fake.textContent(), 'Stop fake input');
+  await page.waitForFunction(() => /\d/.test(document.querySelector('#shapes').textContent), null, { timeout: 10_000 });
+  await page.evaluate(() => { window.trackerRequested = false; });
+  await camera.click();
+  assert.equal(await fake.textContent(), 'Try without a camera', 'starting the camera stops the fake input');
+  await page.waitForFunction(() => window.trackerRequested);
+  await fake.click();
+  assert.equal(await status.textContent(), noCamera, 'the fake input starts again after the camera replaced it');
+  await page.evaluate(() => window.finishTracker());
+  await page.waitForFunction(() => window.closedTrackers === 3);
+  await fake.click();
+  assert.equal(await status.textContent(), ready);
+  assert.equal(await fake.textContent(), 'Try without a camera');
   console.log('Face tracking camera-stop and source-switch checks passed.');
 } finally {
   await browser?.close();
