@@ -161,7 +161,8 @@ function frame(time) {
     person.animators[level === 'mid' ? 0 : 1].update(delta);
   }
   if (people.length) {
-    status.textContent = `${people.length} people: ${shown.mid} mid, ${shown.low} low (beyond ${LOW_BEYOND} m)${rendererNote}${clipNote}`;
+    const label = `${people.length} people: ${shown.mid} mid, ${shown.low} low (beyond ${LOW_BEYOND} m)${rendererNote}${clipNote}`;
+    if (status.textContent !== label) status.textContent = label;
   }
   controls.update();
   renderer.render(scene, camera);
