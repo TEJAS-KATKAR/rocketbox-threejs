@@ -71,23 +71,24 @@ test('the demo pins GoatCounter with SRI and a CSP that allows only what it need
   const directives = Object.fromEntries(
     csp[1].split('; ').map((part) => {
       const [name, ...values] = part.split(' ');
-      return [name, values];
+      // A set of whole source expressions: each is matched exactly, never as part of a longer one.
+      return [name, new Set(values)];
     }),
   );
-  assert.deepEqual(directives['default-src'], ["'self'"]);
-  assert.ok(directives['script-src'].includes("'self'"));
-  assert.ok(directives['script-src'].includes('https://gc.zgo.at'));
-  assert.ok(directives['script-src'].includes("'wasm-unsafe-eval'"));
-  assert.ok(directives['connect-src'].includes('https://rocketbox-three.goatcounter.com'));
-  assert.ok(directives['img-src'].includes('blob:'));
+  assert.deepEqual([...directives['default-src']], ["'self'"]);
+  assert.ok(directives['script-src'].has("'self'"));
+  assert.ok(directives['script-src'].has('https://gc.zgo.at'));
+  assert.ok(directives['script-src'].has("'wasm-unsafe-eval'"));
+  assert.ok(directives['connect-src'].has('https://rocketbox-three.goatcounter.com'));
+  assert.ok(directives['img-src'].has('blob:'));
   // count.v5.js sends an image request when sendBeacon refuses.
-  assert.ok(directives['img-src'].includes('https://rocketbox-three.goatcounter.com'));
+  assert.ok(directives['img-src'].has('https://rocketbox-three.goatcounter.com'));
   // The inline script's hash is in script-src, so no 'unsafe-inline' is needed.
-  const inline = html.match(/<script>([\s\S]*?)<\/script>/);
+  const inline = html.match(/<script>([\s\S]*?)<\/script\s*>/i);
   assert.ok(inline, 'no inline script');
   const hash = createHash('sha256').update(inline[1], 'utf8').digest('base64');
-  assert.ok(directives['script-src'].includes(`'sha256-${hash}'`), 'the CSP hash does not match the inline script');
-  assert.ok(!directives['script-src'].includes("'unsafe-inline'"));
+  assert.ok(directives['script-src'].has(`'sha256-${hash}'`), 'the CSP hash does not match the inline script');
+  assert.ok(!directives['script-src'].has("'unsafe-inline'"));
   assert.doesNotMatch(html, /count\.js/);
   const counter = html.match(/<script data-goatcounter="https:\/\/rocketbox-three\.goatcounter\.com\/count"[^>]*><\/script>/);
   assert.ok(counter, 'no GoatCounter script tag');

@@ -439,7 +439,7 @@ test('the plain examples say so when three.js cannot be fetched', () => {
   // catch is not reached and the page said "Loading…" for ever.
   for (const example of ['plain-html', 'face-tracking']) {
     const html = read(example, 'index.html');
-    const classic = html.match(/<script>([\s\S]*?)<\/script>/);
+    const classic = html.match(/<script>([\s\S]*?)<\/script\s*>/i);
     assert.ok(classic, `${example}: no classic script`);
     assert.ok(classic.index < html.indexOf('<script type="module"'), `${example}: it comes after the module script`);
     const status = { textContent: 'Loading…' };
