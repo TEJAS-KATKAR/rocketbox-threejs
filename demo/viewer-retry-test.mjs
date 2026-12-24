@@ -129,10 +129,15 @@ async function open(size, failures) {
 }
 
 async function failsOnceThenNextAvatar(size) {
-  const { context, seen, ids, click, error, plain, backToGallery, opened } = await open(size, 1);
+  const { context, page, seen, ids, click, error, plain, backToGallery, opened } = await open(size, 1);
   await click(ids[0]);
   const e = await error('Try again');
   check(size, 'a failed load of the viewer script: plain words, Try again with focus, no dead controls', plain(e, 'Try again') && e.text === 'The viewer did not load.', e);
+  // The error keeps clear of the avatar's name and tags, also on a screen so short that the stage shrinks.
+  await page.setViewportSize({ width: 568, height: 320 });
+  const gap = await page.evaluate(() => document.getElementById('error').getBoundingClientRect().top - document.getElementById('viewer-tags').getBoundingClientRect().bottom);
+  check(size, 'at 568x320 the error does not cover the tags under the avatar name', gap >= 0, { gap });
+  await page.setViewportSize(size);
   let focus = await backToGallery(ids[0]);
   check(size, 'back from the failed viewer lands on the card', focus === ids[0], { focus });
   await click(ids[1]);

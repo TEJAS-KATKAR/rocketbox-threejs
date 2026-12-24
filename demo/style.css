@@ -370,6 +370,10 @@ body[data-ready=""] .stats { visibility: hidden; }
   .stage { height: 62vh; height: 62svh; min-height: min(340px, 65vh); min-height: min(340px, 65svh); }
   .panel { border-left: 0; border-top: 1px solid var(--border); overflow: visible; padding: 16px; }
 }
+@media (max-width: 860px) and (max-height: 340px) {
+  /* A stage this short has no room between the name's tags and the error: the name moves up to the bar. */
+  .stage .panel-head { top: 60px; }
+}
 
 @media (max-width: 560px) {
   .examples-list { gap: 8px; }
