@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Copy a viewer link with the avatar, level, animation, paused time, lighting and face sliders ([#44](https://github.com/ch-bas/rocketbox-threejs/issues/44)).
+
 ## [0.2.1] - 2026-12-21
 
 Fixes to the library, the demo and the examples, nearly all from outside contributors: `setMorph` refuses a weight that is not a number, importing the package no longer compiles the meshopt decoder, the demo recovers from a failed load and a lost WebGL context, and the demo and the avatar table example are easier to use with the keyboard and a screen reader.

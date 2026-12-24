@@ -596,9 +596,16 @@ export function createViewer({ avatars, navigate, viewerHref }) {
 
   async function load(record, lod) {
     $('picture').disabled = true;
+    $('copy-link').disabled = true;
+    resetLink();
     $('anim-error').hidden = true;
     const token = ++loadToken;
     loadParams = params;
+    const lighting = params.get('lighting');
+    if (Object.hasOwn(LIGHTING, lighting)) {
+      $('lighting').value = lighting;
+      setLighting(lighting);
+    }
     document.body.dataset.ready = '';
     $('error').hidden = true;
     setLoading(0);
@@ -697,6 +704,7 @@ export function createViewer({ avatars, navigate, viewerHref }) {
     showStats(record, lod, avatar, performance.now() - t0);
     if (!interrupted) renderer.compile(scene, camera);
     $('picture').disabled = interrupted;
+    $('copy-link').disabled = false;
     setLoading(null);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -834,6 +842,51 @@ export function createViewer({ avatars, navigate, viewerHref }) {
       navigate($(id).getAttribute('href'));
     });
   }
+  // Build a snapshot only on request. Never push slider changes into browser history.
+  function shareUrl() {
+    const url = new URL(viewerHref(current.record.id, current.lod), location.href);
+    const query = url.searchParams;
+    query.set('lod', current.lod);
+    query.set('lighting', $('lighting').value);
+    const view = loadParams.get('view');
+    if (['face', 'side', 'back'].includes(view)) query.set('view', view);
+    if (current.animator?.current) {
+      query.set('anim', anim.clip);
+      query.set('inplace', String(anim.inPlace));
+      if (anim.paused) query.set('animTime', String(current.animator.current.time));
+    }
+    for (const name of morphNames) {
+      const weight = weights.get(name);
+      if (weight) query.set(name, String(weight));
+    }
+    return url.href;
+  }
+
+  let linkTimer = 0;
+  function resetLink() {
+    clearTimeout(linkTimer);
+    $('copy-link').textContent = 'Copy link';
+    $('share-url').hidden = true;
+  }
+  $('copy-link').addEventListener('click', async () => {
+    const url = shareUrl();
+    const token = loadToken;
+    resetLink();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (token !== loadToken) return;
+      $('copy-link').textContent = 'Copied';
+      linkTimer = setTimeout(resetLink, COPY_RESET_MS);
+    } catch {
+      if (token !== loadToken) return;
+      const field = $('share-url');
+      field.value = url;
+      field.hidden = false;
+      field.focus();
+      field.select();
+    }
+  });
+
   let copyTimer = 0;
   $('copy').addEventListener('click', async () => {
     const text = $('snippet').textContent;

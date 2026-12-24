@@ -698,6 +698,38 @@ try {
       delete window.__preventedArrowKeys;
     });
   }
+  if (opened && site) {
+    // Capture the copied URL without touching the user's clipboard.
+    await page.goto(new URL(`?avatar=${id}&lod=low&anim=walk&animTime=0.25&unrelated=1`, base).href);
+    await shown(id);
+    const historyLength = await page.evaluate(() => {
+      Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: (url) => { window.copiedLink = url; } } });
+      return window.history.length;
+    });
+    await page.selectOption('#lighting', 'dusk');
+    await page.locator('#m-AK_25_JawOpen').fill('0.4');
+    await page.locator('#copy-link').click();
+    const link = new URL(await page.evaluate(() => window.copiedLink));
+    check('the share link only includes the selected face weights and viewer settings',
+      !link.searchParams.has('unrelated') && link.searchParams.get('AK_25_JawOpen') === '0.4' &&
+      !link.searchParams.has('AK_44_MouthSmileLeft'));
+    check('editing and copying leave history alone', await page.evaluate(() => window.history.length) === historyLength);
+    await page.goto(link.href);
+    await shown(id);
+    const pose = await page.evaluate(() => window.rocketboxDemo.animation());
+    check('a share link restores the level, paused frame, lighting and face',
+      await page.evaluate(() => window.rocketboxDemo.current().lod) === 'low' &&
+      pose.clip === 'walk' && pose.time === 0.25 && await page.locator('#anim-pause').getAttribute('aria-pressed') === 'true' &&
+      await page.inputValue('#lighting') === 'dusk' && await page.inputValue('#m-AK_25_JawOpen') === '0.4');
+    await page.locator('#anim-pause').click();
+    await page.locator('#anim-inplace').click();
+    await page.evaluate(() => Object.defineProperty(window.navigator, 'clipboard', { value: undefined }));
+    await page.locator('#copy-link').click();
+    const fallback = new URL(await page.inputValue('#share-url'));
+    check('without clipboard access the selectable link preserves motion without freezing playback',
+      await page.locator('#share-url').isVisible() && !fallback.searchParams.has('animTime') && fallback.searchParams.get('inplace') === 'false');
+  }
+
   // a late console message or request still counts
   await page.waitForTimeout(250);
 } catch (err) {
