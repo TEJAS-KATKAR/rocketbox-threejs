@@ -446,4 +446,10 @@ test('react-three-fiber: the panel shows a status line while the avatars load, h
   assert.match(app, /const loading = !\(female && male\) && !femaleFailedUrl && !maleFailedUrl;/);
   assert.match(app, /onLoadingChange\(loading\)/);
   assert.match(app, /onLoadingChange\(false\)/);
+test('face-tracking: the fake input button toggles the fake source off', () => {
+  const main = read('face-tracking', 'main.js');
+  assert.match(main, /fakeButton\.textContent = 'Stop fake input';/);
+  assert.match(main, /fakeButton\.textContent = 'Try without a camera';/);
+  assert.match(main, /if \(fakeRunning\) stopSource\(\);/);
+  assert.match(main, /else startFake\(\);/);
 });
