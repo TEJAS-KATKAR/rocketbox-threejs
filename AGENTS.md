@@ -31,6 +31,7 @@ node --test 'scripts/*.test.mjs'
 
 # any Markdown file
 node scripts/check-docs.mjs
+node scripts/check-snippets.mjs
 ```
 
 The browser checks need Chromium once (`npx playwright install chromium --only-shell`) and run on the committed fixture, so they need no converted avatars. A check that takes `DEMO_URL` runs through `node demo/test-site.mjs -- <command>`; started on its own it finds no avatars and times out. More in [CONTRIBUTING.md](CONTRIBUTING.md#browser-checks-without-out).

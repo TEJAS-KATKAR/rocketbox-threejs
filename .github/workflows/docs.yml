@@ -1,8 +1,9 @@
 name: Docs
 
 # Relative links, anchors and the translated READMEs, offline
-# (scripts/check-docs.mjs). No path filter: deleting or renaming any file can
-# break a link to it. External links are checked on a schedule instead, by
+# (scripts/check-docs.mjs), and the TypeScript in the documentation
+# (scripts/check-snippets.mjs). No path filter: deleting or renaming any file can
+# break a link to it, and a change in src/lib/ can break an example. External links are checked on a schedule instead, by
 # external-links.yml.
 on:
   push:
@@ -35,3 +36,29 @@ jobs:
 
       - name: Check the links and the translations
         run: node scripts/check-docs.mjs
+
+  snippets:
+    name: Docs (code examples)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # The root install includes Playwright; this job needs no browsers.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Test the check
+        run: node --test scripts/check-snippets.test.mjs
+
+      - name: Type-check the examples
+        run: node scripts/check-snippets.mjs

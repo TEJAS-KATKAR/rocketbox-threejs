@@ -130,6 +130,7 @@ for (const name of avatar.morphs.keys()) {
 
 With MediaPipe's Face Landmarker (`@mediapipe/tasks-vision`, created with `outputFaceBlendshapes: true`):
 
+<!-- snippet: skip: needs MediaPipe, which is not a dependency here -->
 ```ts
 const result = faceLandmarker.detectForVideo(video, performance.now());
 for (const { categoryName, score } of result.faceBlendshapes[0]?.categories ?? []) {

@@ -36,6 +36,8 @@ const asLoaded = await loadAvatar({ id: 'Female_Adult_01', baseUrl: '/avatars' }
 Clones share the materials, so a later change to one copy's hair material shows on every copy. Without the loader, the same by hand:
 
 ```ts
+import * as THREE from 'three';
+
 gltf.scene.traverse((object) => {
   const mesh = object as THREE.Mesh;
   if (!mesh.isMesh || !(mesh.material as THREE.Material).transparent) return;
@@ -78,6 +80,9 @@ If you replace a texture yourself, set `texture.colorSpace = THREE.SRGBColorSpac
 The materials are physically based and roughness carries most of the look (matte skin and cloth, glossier lips and eyes), so they look best with an environment map as well as lights. The demo uses:
 
 ```ts
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
 renderer.toneMapping = THREE.NeutralToneMapping;
 
 const pmrem = new THREE.PMREMGenerator(renderer);
