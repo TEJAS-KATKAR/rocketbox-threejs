@@ -94,8 +94,12 @@ async function mount() {
     loadAvatar({ id: AVATAR, lod: 'mid', baseUrl: AVATAR_BASE }),
     loadAvatar({ id: AVATAR, lod: 'low', baseUrl: AVATAR_BASE }),
   ]);
+  if (disposed) {
+    mid.dispose();
+    low.dispose();
+    return;
+  }
   templates = [mid, low];
-  if (disposed) return unmount();
   // loadAvatar has already set up the alpha-blended hair and lashes (its
   // `hair` option, on by default); the clones share those materials.
 
@@ -109,7 +113,11 @@ async function mount() {
     clipNote = `. Could not load clip file ${clipName}: ${clipError.message ?? clipError}`;
     console.error(clipError);
   }
-  if (disposed) return unmount();
+  if (disposed) {
+    for (const avatar of templates) avatar.dispose();
+    templates = [];
+    return;
+  }
 
   for (let i = 0; i < CROWD; i++) {
     // Each clone has its own bones and face weights; geometry and textures are shared.
@@ -174,6 +182,7 @@ function frame(time) {
 // Free everything: the animators, every clone, then the originals (the last
 // users of the shared geometry and textures), then the renderer.
 function unmount() {
+  if (disposed) return;
   disposed = true;
   renderer.setAnimationLoop(null);
   for (const person of people) {
@@ -193,21 +202,26 @@ function unmount() {
   timer.dispose();
   controls.dispose();
   window.__exampleInfo = { ...renderer.info.memory, renderer: RENDERER_NAME, disposed: true };
+  renderer.domElement.remove();
   renderer.dispose();
+  removeEventListener('resize', resize);
+  unmountButton.disabled = true;
   status.textContent = 'Disposed.';
 }
 
-document.getElementById('unmount').addEventListener('click', unmount, { once: true });
-addEventListener('resize', () => {
+const unmountButton = document.getElementById('unmount');
+unmountButton.addEventListener('click', unmount, { once: true });
+function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', resize);
 // With Vite's hot reload, the old module cleans up before the new one runs.
 import.meta.hot?.dispose(unmount);
 
 renderer.setAnimationLoop(frame);
 mount().catch((error) => {
-  status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}`;
+  if (!disposed) status.textContent = `Could not load ${AVATAR}: ${error.message ?? error}`;
   console.error(error);
 });
